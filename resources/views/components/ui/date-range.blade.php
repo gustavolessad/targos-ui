@@ -100,9 +100,9 @@
         $tamanhos[$size] ?? $tamanhos['md'],
         // O gatilho é um botão: aberto (aria-expanded), mantém a cara de foco enquanto o calendário está na tela.
         'border-neutral-300 focus:border-primary-500 focus:ring-primary-500/20 dark:border-neutral-700'
-            .' aria-expanded:ring-2 aria-expanded:border-primary-500 aria-expanded:ring-primary-500/20' => ! $temErro,
+            .' aria-expanded:ring-3 aria-expanded:border-primary-500 aria-expanded:ring-primary-500/20' => ! $temErro,
         'border-danger-400 focus:border-danger-500 focus:ring-danger-500/20 dark:border-danger-500'
-            .' aria-expanded:ring-2 aria-expanded:border-danger-500 aria-expanded:ring-danger-500/20' => $temErro,
+            .' aria-expanded:ring-3 aria-expanded:border-danger-500 aria-expanded:ring-danger-500/20' => $temErro,
     ];
 
     /*

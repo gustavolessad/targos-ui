@@ -1682,6 +1682,8 @@ página.
 
 Versionamento por tag do Git.
 
+- **1.16.4** — `x-ui.date-range`: aberto, o gatilho mantém o anel de 3px do foco (ficava
+  com 2px e o anel encolhia quando o calendário abria), como o `x-ui.select`.
 - **1.16.3** — `x-ui.radio-group`: o texto da opção não quebra mais em duas linhas (a
   segunda saía cortada pela altura fixa). Quando as opções não cabem lado a lado, a que
   sobra desce inteira para a linha de baixo; cabendo, o `full` segue dividindo por igual.

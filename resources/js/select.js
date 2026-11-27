@@ -33,6 +33,10 @@ import { paraBusca } from './search.js';
  * nativo depois do `change`, ou pergunta a qualquer hora com
  * `escolhaDe(nativo)`.
  *
+ * E um selo à direita do nome (`data-badge` e `data-badge-color`: a
+ * forma de pagamento "Integrado" ao banco), na lista e, escolhida a
+ * opção, no gatilho. É só desenho: não entra na escolha que a tela lê.
+ *
  * Com `multiple`, o nativo é um `<select multiple>` e o espelho muda de
  * cara, não de regra: o gatilho mostra as escolhidas em chips, cada um
  * com o "×" que a tira; no painel, cada opção tem uma caixa (só
@@ -97,7 +101,84 @@ function normalizarOpcao(item) {
         opcao.extra = item.extra;
     }
 
+    const selo = normalizarSelo(item.badge);
+
+    if (selo !== null) {
+        opcao.badge = selo;
+    }
+
     return opcao;
+}
+
+/**
+ * O selo de uma opção (`badge`) como o painel o desenha: `{ label,
+ * color }`, ou `null` quando não há. Aceita só o texto (a cor fica
+ * `neutral`, a do x-ui.badge) e trata o texto vazio como nada — as
+ * mesmas regras do `SelectOptions::badge`, no servidor.
+ *
+ * @param {string|{label?: unknown, color?: unknown}|null|undefined} selo
+ * @returns {{label: string, color: string}|null}
+ */
+export function normalizarSelo(selo) {
+    if (selo === null || selo === undefined) {
+        return null;
+    }
+
+    const objeto = typeof selo === 'object';
+    const label = String((objeto ? selo.label : selo) ?? '').trim();
+    const color = objeto ? String(selo.color ?? '').trim() : '';
+
+    return label === '' ? null : { label, color: color === '' ? 'neutral' : color };
+}
+
+/**
+ * O selo que uma `<option>` do nativo traz (`data-badge` e
+ * `data-badge-color`), ou `null`.
+ *
+ * @param {{dataset?: {badge?: string, badgeColor?: string}}|null|undefined} opcao
+ */
+export function seloDaOpcao(opcao) {
+    const texto = opcao?.dataset?.badge;
+
+    return texto ? normalizarSelo({ label: texto, color: opcao.dataset.badgeColor }) : null;
+}
+
+/*
+ * As cores do selo: as do `x-ui.badge` na variante `soft` (a padrão).
+ * Repetidas aqui porque as linhas do painel nascem no JavaScript; o
+ * select.test.js confere que continuam iguais às do badge.blade.php.
+ */
+const CORES_DO_SELO = {
+    neutral: 'bg-neutral-100 text-neutral-700 ring-neutral-500/20 dark:bg-neutral-800 dark:text-neutral-300 dark:ring-white/10',
+    success: 'bg-success-50 text-success-800 ring-success-600/20 dark:bg-success-500/15 dark:text-success-300 dark:ring-success-400/20',
+    warning: 'bg-warning-50 text-warning-800 ring-warning-600/25 dark:bg-warning-500/15 dark:text-warning-400 dark:ring-warning-400/20',
+    info: 'bg-info-50 text-info-800 ring-info-600/20 dark:bg-info-500/15 dark:text-info-300 dark:ring-info-400/20',
+    accent: 'bg-accent-50 text-accent-800 ring-accent-600/20 dark:bg-accent-500/15 dark:text-accent-300 dark:ring-accent-400/20',
+    danger: 'bg-danger-50 text-danger-800 ring-danger-600/20 dark:bg-danger-500/15 dark:text-danger-300 dark:ring-danger-400/20',
+    primary: 'bg-primary-50 text-primary-800 ring-primary-600/20 dark:bg-primary-500/15 dark:text-primary-300 dark:ring-primary-400/20',
+};
+
+// O nome antigo do accent, como no badge.blade.php.
+CORES_DO_SELO.violet = CORES_DO_SELO.accent;
+
+/**
+ * As classes do selo numa cor: as do `<x-ui.badge>` de tamanho `md`, sem
+ * ícone. Cor desconhecida cai no `neutral`, como lá.
+ *
+ * @param {string} cor
+ */
+export function classesDoSelo(cor) {
+    return `inline-flex items-center rounded-full font-medium px-1.5 py-0.25 text-xs ${CORES_DO_SELO[cor] ?? CORES_DO_SELO.neutral}`;
+}
+
+/** O `<span>` do selo, pronto para entrar na linha do painel ou no gatilho. */
+function criarSelo({ label, color }) {
+    const selo = document.createElement('span');
+
+    selo.className = classesDoSelo(color);
+    selo.textContent = label;
+
+    return selo;
 }
 
 /**
@@ -308,6 +389,8 @@ function montarSeletor(campo) {
     const nativo = campo.querySelector('[data-seletor-nativo]');
     const gatilho = campo.querySelector('[data-seletor-gatilho]');
     const texto = campo.querySelector('[data-seletor-texto]');
+    // O selo da escolhida no gatilho (só no simples; nas várias, os chips ficam só com o nome).
+    const seloDoGatilho = campo.querySelector('[data-seletor-selo]');
     const painel = campo.querySelector('[data-seletor-painel]');
     const lista = campo.querySelector('[data-seletor-lista]');
     const filtro = campo.querySelector('[data-seletor-filtro]');
@@ -425,6 +508,13 @@ function montarSeletor(campo) {
 
         texto.textContent = rotuloDe(opcao) || ' ';
         texto.classList.toggle('text-neutral-400', ! temValor);
+
+        if (seloDoGatilho) {
+            // Vazia de verdade quando não há selo: é o `:empty` que a esconde.
+            const selo = temValor ? seloDaOpcao(opcao) : null;
+
+            seloDoGatilho.replaceChildren(...(selo ? [criarSelo(selo)] : []));
+        }
     };
 
     /*
@@ -536,6 +626,13 @@ function montarSeletor(campo) {
             botao.append(textos);
         }
 
+        // O selo, à direita do nome e antes do ✓ da escolhida.
+        const selo = seloDaOpcao(opcao);
+
+        if (selo) {
+            botao.append(criarSelo(selo));
+        }
+
         if (escolhida && ! multiplo) {
             botao.insertAdjacentHTML(
                 'beforeend',
@@ -635,10 +732,15 @@ function montarSeletor(campo) {
     const aplicarResultado = (itens) => {
         /*
          * A escolhida que não vier na busca continua, escondida, com a
-         * segunda linha e os dados que tinha — no select de várias, cada
-         * uma delas.
+         * segunda linha, os dados e o selo que tinha — no select de
+         * várias, cada uma delas. O selo não é da escolha que a tela lê
+         * (`escolhaDaOpcao`), então entra aqui à parte.
          */
-        const escolhidas = Array.from(nativo.selectedOptions, (opcao) => escolhaDaOpcao(opcao)).filter((escolhida) => escolhida !== null);
+        const escolhidas = Array.from(nativo.selectedOptions, (opcao) => {
+            const escolhida = escolhaDaOpcao(opcao);
+
+            return escolhida === null ? null : { ...escolhida, badge: seloDaOpcao(opcao) };
+        }).filter((escolhida) => escolhida !== null);
         const vaga = Array.from(nativo.options).find((opcao) => opcao.value === '');
 
         nativo.textContent = '';
@@ -659,6 +761,11 @@ function montarSeletor(campo) {
 
             if (extra !== null) {
                 opcao.dataset.extra = extra;
+            }
+
+            if (item.badge) {
+                opcao.dataset.badge = item.badge.label;
+                opcao.dataset.badgeColor = item.badge.color;
             }
 
             nativo.append(opcao);

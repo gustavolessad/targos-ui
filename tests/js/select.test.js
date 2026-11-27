@@ -5,11 +5,13 @@
  * de várias escolhas (`multiple`). Roda com `npm test`, sem navegador.
  */
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
 import {
     alternarValor,
     chipsDasOpcoes,
+    classesDoSelo,
     escolhaDaOpcao,
     escolhaDe,
     escolhasDasOpcoes,
@@ -17,6 +19,8 @@ import {
     lerExtra,
     mesclarOpcoes,
     mesclarVarias,
+    normalizarSelo,
+    seloDaOpcao,
     textoDoExtra,
     urlDaBusca,
 } from '../../resources/js/select.js';
@@ -284,4 +288,61 @@ test('o simples é o de várias com uma escolhida só', () => {
     assert.deepEqual(mesclarOpcoes({ value: '2', label: 'Gráfica' }, itens), mesclarVarias([{ value: '2', label: 'Gráfica' }], itens));
     assert.deepEqual(mesclarOpcoes({ value: '9', label: 'Antiga' }, itens), mesclarVarias([{ value: '9', label: 'Antiga' }], itens));
     assert.deepEqual(mesclarOpcoes(null, itens), mesclarVarias([], itens));
+});
+
+// --- O selo da opção (`badge`) ---
+
+test('o selo aceita só o texto (cor neutral) ou texto e cor; vazio é nada', () => {
+    assert.deepEqual(normalizarSelo('Integrado'), { label: 'Integrado', color: 'neutral' });
+    assert.deepEqual(normalizarSelo({ label: ' Integrado ', color: 'success' }), { label: 'Integrado', color: 'success' });
+    assert.deepEqual(normalizarSelo({ label: 'Novo', color: '' }), { label: 'Novo', color: 'neutral' });
+    assert.equal(normalizarSelo(null), null);
+    assert.equal(normalizarSelo(undefined), null);
+    assert.equal(normalizarSelo('   '), null);
+    assert.equal(normalizarSelo({ color: 'success' }), null);
+});
+
+test('o selo da opção vem do data-badge e do data-badge-color', () => {
+    assert.deepEqual(seloDaOpcao({ dataset: { badge: 'Integrado', badgeColor: 'success' } }), { label: 'Integrado', color: 'success' });
+    assert.deepEqual(seloDaOpcao({ dataset: { badge: 'Integrado' } }), { label: 'Integrado', color: 'neutral' });
+    assert.equal(seloDaOpcao({ dataset: {} }), null);
+    assert.equal(seloDaOpcao(null), null);
+});
+
+test('o selo vem junto com a opção da busca, e só quando existe', () => {
+    const [integrada, manual] = mesclarOpcoes(null, [
+        { value: 1, label: 'Boleto Sicoob', badge: { label: 'Integrado', color: 'success' } },
+        { value: 2, label: 'Dinheiro', badge: null },
+    ]);
+
+    assert.deepEqual(integrada, { value: '1', label: 'Boleto Sicoob', badge: { label: 'Integrado', color: 'success' }, selected: false, hidden: false });
+    assert.equal('badge' in manual, false);
+});
+
+test('a escolhida que não veio na busca continua escondida com o selo que tinha', () => {
+    const escolhida = { value: '9', label: 'Boleto Sicoob', caption: null, extra: null, badge: { label: 'Integrado', color: 'success' } };
+
+    assert.deepEqual(mesclarOpcoes(escolhida, []), [
+        { value: '9', label: 'Boleto Sicoob', badge: { label: 'Integrado', color: 'success' }, selected: true, hidden: true },
+    ]);
+});
+
+test('as cores do selo são as do x-ui.badge (soft, md): o painel e o gatilho desenham igual', () => {
+    const badge = readFileSync(new URL('../../resources/views/components/ui/badge.blade.php', import.meta.url), 'utf8');
+    const suaves = badge.slice(badge.indexOf('$cores = ['), badge.indexOf('];', badge.indexOf('$cores = [')));
+    const cores = [...suaves.matchAll(/'([a-z]+)' => '([^']+)'/g)];
+
+    assert.ok(cores.length >= 7, 'as cores do badge.blade.php não foram encontradas');
+
+    for (const [, cor, classes] of cores) {
+        assert.equal(classesDoSelo(cor), `inline-flex items-center rounded-full font-medium px-1.5 py-0.25 text-xs ${classes}`, cor);
+    }
+
+    // O tamanho md e a base, como o badge desenha sem ícone.
+    assert.match(badge, /default => 'px-1\.5 py-0\.25 text-xs'/);
+    assert.match(badge, /'inline-flex items-center rounded-full font-medium'/);
+
+    // Cor desconhecida cai no neutral; violet é o nome antigo do accent.
+    assert.equal(classesDoSelo('roxo'), classesDoSelo('neutral'));
+    assert.equal(classesDoSelo('violet'), classesDoSelo('accent'));
 });

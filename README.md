@@ -310,9 +310,9 @@ leva `data-cabecalho-selos` e aceita classes (`<x-slot:aside class="ms-1">`).
 
 | Prop | O que é |
 |---|---|
-| `options` | `valor => rótulo`, lista (`['SC', 'SP']`), agrupado (`grouped`) ou árvore (`hierarchical`). O rótulo pode ser `['label' => …, 'caption' => …, 'extra' => […]]`; numa lista, com `value`. O nó da árvore aceita `caption` e `extra` |
+| `options` | `valor => rótulo`, lista (`['SC', 'SP']`), agrupado (`grouped`) ou árvore (`hierarchical`). O rótulo pode ser `['label' => …, 'caption' => …, 'extra' => […], 'badge' => …]`; numa lista, com `value`. O nó da árvore aceita `caption`, `extra` e `badge` |
 | `source` | Busca no servidor: a URL chamada com `?q=` ao abrir e ao digitar; o endpoint responde com `Targos\Ui\SelectOptions::response()` |
-| `selected-label`, `selected-caption`, `selected-extra` | Com `source`: o rótulo, a segunda linha e os dados da opção já escolhida, que não vem na página |
+| `selected-label`, `selected-caption`, `selected-extra`, `selected-badge` | Com `source`: o rótulo, a segunda linha, os dados e o selo da opção já escolhida, que não vem na página |
 | `prefetch` | Com `source`: busca as primeiras opções assim que o JavaScript liga, e o primeiro clique abre sem esperar. Elas ficam guardadas até alguém digitar. Sem `prefetch`, cada abertura busca de novo |
 | `remember` | Lembra o enviado quando o formulário volta com erro (padrão). `:remember="false"` no select que não foi enviado — o filtro da listagem com o mesmo nome do campo do modal — para ele não mostrar o valor do outro |
 | `hint` | A linha de apoio embaixo do campo, como no `x-ui.input` |
@@ -324,6 +324,20 @@ select nativo mostram só o rótulo, e a busca local casa no caption também. O
 `extra` são os dados que a tela recebe ao escolher (vão no `data-extra` da
 `<option>`, em JSON).
 
+O `badge` é um selo à direita do nome, para a marca que se lê de relance (a
+forma de pagamento "Integrado" ao banco): o texto, ou `['label' => 'Integrado',
+'color' => 'success']`, nas cores do `x-ui.badge` (sem cor, `neutral`). Aparece
+na lista e, escolhida a opção, no gatilho; no `multiple`, os chips ficam só com
+o nome. É só desenho: não entra na escolha que a tela lê (`escolhaDe`). Vai no
+`data-badge` e no `data-badge-color` da `<option>`.
+
+```blade
+<x-ui.select name="payment_method" label="Forma de pagamento" :options="[
+    'pix' => 'Pix',
+    'boleto-sicoob' => ['label' => 'Boleto Sicoob', 'badge' => ['label' => 'Integrado', 'color' => 'success']],
+]" />
+```
+
 No servidor:
 
 ```php
@@ -332,11 +346,12 @@ return SelectOptions::response(
     fn ($p) => $p->name,
     caption: fn ($p) => "{$p->code} · saldo {$p->stock}",
     extra: fn ($p) => ['price' => $p->price, 'unit' => $p->unit, 'stock' => $p->stock],
+    badge: fn ($p) => $p->stock === 0 ? ['label' => 'Sem saldo', 'color' => 'danger'] : null,
 );
 ```
 
-Cada opção vira `{ value, label, caption, extra }`. `caption` e `extra` só vêm
-quando a closure é passada, e valem `null` no item que não tem.
+Cada opção vira `{ value, label, caption, extra, badge }`. `caption`, `extra` e
+`badge` só vêm quando a closure é passada, e valem `null` no item que não tem.
 
 ### Várias escolhas (`multiple`)
 
@@ -1682,6 +1697,10 @@ página.
 
 Versionamento por tag do Git.
 
+- **1.17.0** — `x-ui.select`: selo na opção (`badge`, texto ou `['label', 'color']` nas
+  cores do `x-ui.badge`), à direita do nome na lista e, escolhida a opção, no gatilho.
+  Vale em `options` (simples, agrupado e árvore), em `SelectOptions::response(badge: …)`
+  e no `selected-badge`. No `multiple`, os chips ficam só com o nome.
 - **1.16.4** — `x-ui.date-range`: aberto, o gatilho mantém o anel de 3px do foco (ficava
   com 2px e o anel encolhia quando o calendário abria), como o `x-ui.select`.
 - **1.16.3** — `x-ui.radio-group`: o texto da opção não quebra mais em duas linhas (a

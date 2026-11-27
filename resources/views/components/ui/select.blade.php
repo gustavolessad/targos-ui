@@ -16,6 +16,12 @@
      * que a tela recebe ao escolher (`escolhaDe()` e o evento
      * `ui:selecionado`, no select.js). Numa lista, o valor vem do `value`
      * de cada um. O nó do hierárquico aceita as mesmas `caption` e `extra`.
+     *
+     * E `badge`, o selo à direita do nome, para a marca que se lê de
+     * relance (a forma de pagamento "Integrado" ao banco): o texto, ou
+     * `['label' => 'Integrado', 'color' => 'success']`, nas cores do
+     * `x-ui.badge` (sem cor, `neutral`). Aparece na lista e, escolhida a
+     * opção, no campo fechado; no de várias, os chips ficam só com o nome.
      */
     'options' => [],
     'selected' => null,
@@ -82,6 +88,8 @@
     'selectedCaption' => null,
     /** Com `source`: os dados da opção já escolhida, como o `extra` da busca (array). */
     'selectedExtra' => null,
+    /** Com `source`: o selo da opção já escolhida, como o `badge` da busca (texto ou `['label', 'color']`). */
+    'selectedBadge' => null,
     /**
      * Com `source`: busca as primeiras opções assim que a página liga o
      * JavaScript, e não só ao abrir, para o primeiro clique abrir sem
@@ -169,9 +177,9 @@
      * Tudo vira a mesma lista plana de entradas, e é dela que o
      * `<select>` nasce: `group` abre um `<optgroup>`, `option` é uma
      * escolha com o nível e o caminho que o painel usa, e a segunda linha
-     * (`caption`) e os dados (`extra`, já em JSON) quando os tem.
+     * (`caption`), os dados (`extra`, já em JSON) e o selo (`badge`) quando os tem.
      *
-     * @var list<array{tipo: string, valor?: string, rotulo: string, nivel?: int, caminho?: string, caption?: ?string, extra?: ?string}>
+     * @var list<array{tipo: string, valor?: string, rotulo: string, nivel?: int, caminho?: string, caption?: ?string, extra?: ?string, badge?: ?array{label: string, color: string}}>
      */
     $entradas = [];
 
@@ -186,7 +194,7 @@
         return $dados === null ? null : json_encode($dados, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
     };
 
-    $opcao = fn (mixed $valor, string $rotulo, int $nivel = 0, ?string $caminho = null, mixed $caption = null, mixed $extra = null): array => [
+    $opcao = fn (mixed $valor, string $rotulo, int $nivel = 0, ?string $caminho = null, mixed $caption = null, mixed $extra = null, mixed $badge = null): array => [
         'tipo' => 'option',
         'valor' => (string) $valor,
         'rotulo' => $rotulo,
@@ -194,6 +202,7 @@
         'caminho' => $caminho ?? $rotulo,
         'caption' => \Targos\Ui\SelectOptions::caption($caption),
         'extra' => $emJson($extra),
+        'badge' => \Targos\Ui\SelectOptions::badge($badge),
     ];
 
     /*
@@ -201,9 +210,9 @@
      * distingue as duas é a forma do array inteiro, não o tipo de cada
      * chave — `[3 => 'Casa']` é um mapa de id para nome.
      *
-     * O rótulo que é array traz a segunda linha e os dados
-     * (`['label' => …, 'caption' => …, 'extra' => […]]`); o valor é a
-     * chave, ou o `value` dele numa lista.
+     * O rótulo que é array traz a segunda linha, os dados e o selo
+     * (`['label' => …, 'caption' => …, 'extra' => […], 'badge' => …]`); o
+     * valor é a chave, ou o `value` dele numa lista.
      */
     $plano = function (array $mapa) use ($opcao): array {
         $lista = $mapa !== [] && array_is_list($mapa);
@@ -211,7 +220,7 @@
 
         foreach ($mapa as $valor => $rotulo) {
             $saida[] = is_array($rotulo)
-                ? $opcao($rotulo['value'] ?? $valor, (string) $rotulo['label'], 0, null, $rotulo['caption'] ?? null, $rotulo['extra'] ?? null)
+                ? $opcao($rotulo['value'] ?? $valor, (string) $rotulo['label'], 0, null, $rotulo['caption'] ?? null, $rotulo['extra'] ?? null, $rotulo['badge'] ?? null)
                 : $opcao($lista ? $rotulo : $valor, (string) $rotulo);
         }
 
@@ -234,7 +243,7 @@
                 $rotulo = $rotulos->get($valor);
 
                 return is_array($rotulo)
-                    ? $opcao($valor, (string) ($rotulo['label'] ?? ''), 0, null, $rotulo['caption'] ?? null, $rotulo['extra'] ?? null)
+                    ? $opcao($valor, (string) ($rotulo['label'] ?? ''), 0, null, $rotulo['caption'] ?? null, $rotulo['extra'] ?? null, $rotulo['badge'] ?? null)
                     : $opcao($valor, (string) $rotulo);
             })
             ->values()
@@ -246,7 +255,7 @@
          * as opções do nativo — ele continua sendo o que vai no formulário.
          */
         $entradas = $valorAtual !== null && $selectedLabel !== null
-            ? [$opcao($valorAtual, (string) $selectedLabel, 0, null, $selectedCaption, $selectedExtra)]
+            ? [$opcao($valorAtual, (string) $selectedLabel, 0, null, $selectedCaption, $selectedExtra, $selectedBadge)]
             : [];
     } elseif ($hierarchical) {
         $descer = function (array $nos, int $nivel, array $ancestrais) use (&$descer, $opcao): array {
@@ -254,7 +263,7 @@
 
             foreach ($nos as $no) {
                 $caminho = [...$ancestrais, (string) $no['label']];
-                $saida[] = $opcao($no['value'], (string) $no['label'], $nivel, implode(' › ', $caminho), $no['caption'] ?? null, $no['extra'] ?? null);
+                $saida[] = $opcao($no['value'], (string) $no['label'], $nivel, implode(' › ', $caminho), $no['caption'] ?? null, $no['extra'] ?? null, $no['badge'] ?? null);
                 $saida = [...$saida, ...$descer($no['children'] ?? [], $nivel + 1, $caminho)];
             }
 
@@ -394,6 +403,7 @@
                         <option value="{{ $item['valor'] }}"
                                 @if ($item['caption'] !== null) data-caption="{{ $item['caption'] }}" @endif
                                 @if ($item['extra'] !== null) data-extra="{{ $item['extra'] }}" @endif
+                                @if ($item['badge'] !== null) data-badge="{{ $item['badge']['label'] }}" data-badge-color="{{ $item['badge']['color'] }}" @endif
                                 @selected($marcada($item['valor']))>{{ $item['rotulo'] }}</option>
                     @endforeach
                 </optgroup>
@@ -401,7 +411,8 @@
                 {{--
                     O recuo no nativo é o espaço; no painel, o `data-nivel`.
                     A segunda linha e os dados vão em `data-caption` e
-                    `data-extra` (JSON): o nativo mostra só o rótulo, e o
+                    `data-extra` (JSON), e o selo em `data-badge` e
+                    `data-badge-color`: o nativo mostra só o rótulo, e o
                     painel e o `escolhaDe()` leem dali.
                 --}}
                 <option value="{{ $entrada['valor'] }}"
@@ -411,6 +422,7 @@
                         @endif
                         @if ($entrada['caption'] !== null) data-caption="{{ $entrada['caption'] }}" @endif
                         @if ($entrada['extra'] !== null) data-extra="{{ $entrada['extra'] }}" @endif
+                        @if ($entrada['badge'] !== null) data-badge="{{ $entrada['badge']['label'] }}" data-badge-color="{{ $entrada['badge']['color'] }}" @endif
                         @selected($marcada($entrada['valor']))>{{ str_repeat("\u{00A0}\u{00A0}\u{00A0}", $entrada['nivel']) }}{{ $entrada['rotulo'] }}</option>
             @endif
         @endforeach
@@ -473,6 +485,14 @@
                       'text-neutral-400' => $escolhida === null,
                   ])
                   data-seletor-texto>{{ $escolhida['caminho'] ?? $placeholder ?? "\u{00A0}" }}</span>
+
+            {{--
+                O selo da escolhida, o mesmo da lista; o select.js o troca a
+                cada escolha. Sem selo, a caixa some (`empty:hidden`) e não
+                deixa o vão do `gap` antes da seta — por isso nada de espaço
+                dentro dela quando está vazia.
+            --}}
+            <span class="flex shrink-0 items-center empty:hidden" data-seletor-selo>@if ($escolhida['badge'] ?? null)<x-ui.badge :color="$escolhida['badge']['color']">{{ $escolhida['badge']['label'] }}</x-ui.badge>@endif</span>
         @endif
 
         <x-ui.icon name="chevron-down" class="size-4 shrink-0 text-neutral-400 transition

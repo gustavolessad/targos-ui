@@ -143,6 +143,59 @@ export function conferirArquivos(lista, { accept = null, max = null } = {}) {
     return null;
 }
 
+/** O que identifica um arquivo escolhido: o nome, o tamanho e a data (a mesma foto escolhida duas vezes tem os três iguais). */
+export function chaveDoArquivo(arquivo) {
+    return `${arquivo?.name ?? ''}:${Number(arquivo?.size) || 0}:${Number(arquivo?.lastModified) || 0}`;
+}
+
+/**
+ * A escolha acumulada: os `atuais` e depois os `novos`, sem repetir
+ * (pela `chaveDoArquivo`). `entraram` são os novos que de fato entraram.
+ */
+export function juntarArquivos(atuais, novos) {
+    const lista = Array.from(atuais ?? []);
+    const vistas = new Set(lista.map(chaveDoArquivo));
+    const entraram = [];
+
+    for (const arquivo of Array.from(novos ?? [])) {
+        const chave = chaveDoArquivo(arquivo);
+
+        if (! vistas.has(chave)) {
+            vistas.add(chave);
+            lista.push(arquivo);
+            entraram.push(arquivo);
+        }
+    }
+
+    return { lista, entraram };
+}
+
+const EXTENSOES_DE_IMAGEM = ['.jpg', '.jpeg', '.png', '.webp', '.gif', '.avif', '.svg'];
+
+/** Se o `accept` só deixa entrar imagens (`image/...` ou extensão de imagem). Vazio não é. */
+export function soImagens(accept) {
+    const regras = String(accept ?? '').split(',').map((regra) => regra.trim().toLowerCase()).filter(Boolean);
+
+    return regras.length > 0 && regras.every((regra) => regra.startsWith('image/') || EXTENSOES_DE_IMAGEM.includes(regra));
+}
+
+/** O que impede a quantidade: "Até 5 imagens.", "Até 1 arquivo."; null quando cabe ou não há limite. */
+export function conferirQuantidade(total, limite, imagens) {
+    const maximo = Number(limite);
+
+    if (limite === null || limite === undefined || String(limite).trim() === '' || ! Number.isFinite(maximo) || maximo <= 0) {
+        return null;
+    }
+
+    if (total <= maximo) {
+        return null;
+    }
+
+    const nome = imagens ? (maximo === 1 ? 'imagem' : 'imagens') : (maximo === 1 ? 'arquivo' : 'arquivos');
+
+    return `Até ${maximo} ${nome}.`;
+}
+
 function montar(envelope) {
     if (envelope.dataset.arquivoLigado) {
         return;

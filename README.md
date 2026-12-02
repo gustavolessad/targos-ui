@@ -1046,56 +1046,74 @@ Para conferir ou converter fora do componente, o `index.js` exporta
 
 ```blade
 <x-ui.file name="xml" label="Arquivo XML da nota" accept=".xml,text/xml" required />
-<x-ui.file name="files[]" label="Imagens" accept="image/*" multiple :max="10" />
+<x-ui.file name="fotos[]" accept="image/jpeg,image/png,image/webp" multiple :limit="5" :reduce="1600"
+           text="Arraste as fotos ou clique para escolher" hint="Até 5 fotos." />
 ```
 
-`x-ui.file` é um ou vários arquivos. O `<input type="file">` nativo continua
-sendo o campo do formulário. O JavaScript o esconde (sr-only), mas ele segue no
-Tab, e mostra no lugar um botão que abre a janela de escolha. Ao lado, aparece
-o que foi escolhido: "nota.xml (12 KB)" ou "3 arquivos (1,2 MB)". Sem
-JavaScript, o nativo aparece sozinho.
+`x-ui.file` é um ou vários arquivos, num **quadro tracejado**: clicar abre a
+janela de escolha, e soltar o arquivo arrastado do computador também escolhe. O
+`<input type="file">` nativo continua sendo o campo do formulário, e o arquivo
+vai no envio dele. O JavaScript esconde o nativo (sr-only), mas ele segue no Tab
+e acende o quadro com o foco. Sem JavaScript, o nativo aparece sozinho.
+
+Com **um arquivo**, o escolhido aparece dentro do quadro ("nota.xml · 12 KB"),
+com o X no canto para desfazer. Com **vários**, a escolha **acumula**: escolher
+de novo, ou arrastar mais, acrescenta, sem repetir o mesmo arquivo; o que foi
+escolhido aparece acima do quadro, em miniaturas quando todos são imagens e em
+linhas quando não, cada um com o seu X.
 
 | Prop | O que é |
 |---|---|
 | `accept` | Os tipos aceitos, como no HTML: `.xml`, `text/xml`, `image/*` |
 | `multiple` | Vários arquivos; o nome vira lista (`files[]`, id `files`) |
 | `max` | Tamanho máximo **de cada arquivo**, em MB (padrão 10; `:max="false"` tira o limite). 10 MB é o `max:10240` do Laravel |
-| `button` | O texto do botão. Padrão: "Escolher arquivo" ou "Escolher arquivos" |
-| `size` | `sm`, `md` ou `lg`, as alturas do campo |
-| `id`, `label`, `hint`, `info`, `required` | Como no `x-ui.input` |
+| `limit` | Com `multiple`, quantos arquivos no máximo ("Até 5 imagens.") |
+| `reduce` | Reduz a foto no navegador antes de enviar: o lado maior, em pixels (abaixo) |
+| `text` | A linha do quadro. Padrão: "Arraste o arquivo ou clique para escolher" — "os arquivos" com `multiple`, "a imagem"/"as imagens" quando o `accept` só aceita imagens |
+| `size` | A altura do quadro: `sm` (uma linha, para ficar ao lado de um botão), `md` (padrão) ou `lg` |
+| `hint` | A dica, dentro do quadro |
+| `id`, `label`, `info`, `required` | Como no `x-ui.input` |
 
-Ao escolher, o arquivo que passa do `max` ou não está no `accept` ganha o erro
-embaixo do campo ("O arquivo passa de 10 MB.", "Tipo de arquivo não aceito."),
-e a escolha é desfeita. Com vários arquivos, a mensagem diz qual deles falhou,
-e a escolha inteira é recusada. É só aviso: valide no servidor também
-(`mimes:xml`, `max:10240`). Os atributos soltos (`form`, `disabled`, `capture`,
-`data-*`, `onchange`, `class`) vão para o `<input type="file">`. Depois de
-conferir, o nativo dispara `ui:arquivos` com `detail.arquivos`, a lista que
-ficou escolhida (vazia quando a escolha foi recusada).
+A prop `button` saiu na 1.18.0: não há mais botão. Use `text`.
+
+Ao escolher, o arquivo que passa do `max`, do `limit` ou não está no `accept`
+ganha o erro embaixo do campo ("O arquivo passa de 10 MB.", "Tipo de arquivo não
+aceito.", "Até 5 imagens."), e a escolha recusada não entra: fica o que já
+estava. É só aviso: valide no servidor também (`mimes:xml`, `max:10240`). Os
+atributos soltos (`form`, `disabled`, `capture`, `data-*`, `onchange`, `class`)
+vão para o `<input type="file">`. Depois de conferir, o nativo dispara
+`ui:arquivos` com `detail.arquivos` (a lista inteira que ficou escolhida) e
+`detail.novos` (os que entraram nesta escolha). `limparArquivos(envelope)`
+esvazia a escolha de um `[data-arquivo]` sem disparar o evento — é para quem
+toma os arquivos para si, como uma galeria que sobe na hora.
 
 ```blade
-<x-ui.image name="logo" label="Logo" :src="$brand->logo_url" size="lg"
+<x-ui.image name="logo" label="Logo" :src="$brand->logo_url" size="lg" :reduce="400"
             accept="image/jpeg,image/png,image/webp" :max="10" />
 ```
 
-`x-ui.image` é uma imagem com prévia. O quadro mostra a imagem gravada (`src`)
-e, ao escolher, a nova na hora, sem ir ao servidor. Os botões são "Escolher
-imagem" (ou "Trocar", quando já há imagem) e "Remover".
+`x-ui.image` é uma imagem com prévia, no mesmo quadro tracejado: sem imagem, o
+convite ("Arraste a imagem ou clique para escolher"); com imagem, ela. Clicar
+no quadro escolhe ou troca, soltar uma imagem também, e a nova aparece na hora,
+sem ir ao servidor. O botão de remover fica no canto: no toque, sempre à vista;
+com mouse, ao passar sobre o campo ou no foco do teclado.
 
 | Prop | O que é |
 |---|---|
 | `src` | A URL da imagem gravada, ou `null` |
-| `size` | O quadro: `sm` (64px), `md` (96px, padrão) ou `lg` (128px) |
+| `size` | A altura do quadro: `sm` (96px), `md` (128px, padrão) ou `lg` (160px). A largura é a do contêiner |
 | `accept` | Padrão `image/jpeg,image/png,image/webp` |
 | `max` | Em MB (padrão 10; `:max="false"` tira o limite) |
-| `removable` | O botão "Remover" (padrão `true`). Com `false`, não há botão nem o escondido `_remove` |
-| `empty` | O que o quadro mostra sem imagem: o nome de um ícone do Lucide (`building-2`) ou um texto curto ("Sem logo"). Padrão: o ícone `image`, apagado |
+| `reduce` | Reduz a foto no navegador antes de enviar (abaixo) |
+| `removable` | O botão de remover (padrão `true`). Com `false`, não há botão nem o escondido `_remove` |
+| `empty` | O convite sem imagem: o nome de um ícone do Lucide (`building-2`) ou um texto curto ("Sem logo"), que troca a linha. Padrão: o ícone `image-plus` |
 | `required` | O `*` no rótulo. O navegador só cobra o arquivo quando não há imagem nenhuma: com a gravada à vista, salvar sem trocar vale |
-| `id`, `label`, `hint`, `info` | Como no `x-ui.input` |
+| `hint` | A dica, dentro do quadro |
+| `id`, `label`, `info` | Como no `x-ui.input` |
 
 **Tirar a imagem gravada.** Não mandar arquivo não diz nada: é o que acontece
 em todo salvar que não mexe na imagem. Quem diz é o escondido `{name}_remove`.
-"Remover", com imagem gravada, o põe em `1`; escolher um arquivo o volta a `0`.
+O remover, com imagem gravada, o põe em `1`; escolher um arquivo o volta a `0`.
 No controller:
 
 ```php
@@ -1109,16 +1127,35 @@ if ($request->hasFile('logo')) {
 Com colchete, o sufixo entra no último: `items[0][photo]` envia
 `items[0][photo_remove]`, lido por `items.0.photo_remove`. A cada mudança, o
 nativo dispara `ui:imagem` com `detail.arquivo` (o `File` ou `null`) e
-`detail.removida` (se a gravada vai sair ao salvar). Sem JavaScript, aparece o
-nativo ao lado do quadro, e não há como remover.
+`detail.removida` (se a gravada vai sair ao salvar). Sem JavaScript, o quadro
+mostra a gravada e abre a escolha, o nativo aparece embaixo, e não há como
+remover.
+
+**Reduzir antes de enviar (`reduce`).** A foto de 12 MB do celular vira uma de
+~1 MB: sobe rápido e não esbarra no limite do servidor. Só JPEG, PNG e WebP; o
+resto passa como veio. A foto maior que o `reduce` sai com o lado maior nele e
+a proporção mantida, em WebP (qualidade 0,85) quando o `accept` aceita WebP e o
+navegador o grava, e senão no tipo do original (o PNG nunca vira JPEG); o nome
+troca a extensão, e o `lastModified` é o do original. **Fica o original** quando
+não há o que ganhar ou algo falha: a imagem já é pequena e cabe no `max`, o
+resultado não ficou menor, o navegador não lê o formato. O `max` é conferido
+depois de reduzir — a foto de 15 MB num campo de 10 MB passa, se a reduzida
+couber. Enquanto reduz, o quadro mostra "Preparando…", e **o envio do formulário
+espera**: o `submit` é segurado e refeito quando a foto fica pronta (o
+`ligarUi` liga isso; quem liga os módulos um a um chama `ligarEsperaDoEnvio()`).
+Quem envia sem `submit` espera por `arquivosProntos(formulario)`. Os eventos
+`ui:arquivos` e `ui:imagem` saem depois da redução, já com as fotos reduzidas.
 
 No JavaScript, as regras estão em funções puras: `tamanhoLegivel(bytes)`
-("12 KB", "1,2 MB"), `aceita(arquivo, accept)`, `resumoDosArquivos(lista)` e
-`conferirArquivos(lista, { accept, max })`, que devolve a mensagem ou `null`.
-Um modal de imagem que serve a várias linhas (a logo de cada marca) troca a
-gravada com `definirImagemGravada(envelope, src)` — o `[data-imagem]` volta ao
-estado inicial com a nova imagem (ou com o vazio, com `null`); o título do modal
-está em `[data-modal-titulo]`.
+("12 KB", "1,2 MB"), `aceita(arquivo, accept)`, `resumoDosArquivos(lista)`,
+`conferirArquivos(lista, { accept, max })` (a mensagem ou `null`),
+`juntarArquivos(atuais, novos)`, `conferirQuantidade(total, limite, imagens)`,
+`soImagens(accept)`, e as da redução (`reduzirImagem`, `reduzirArquivos`,
+`medidaReduzida`, `tipoDeSaida`, `nomeComTipo`). Um modal de imagem que serve a
+várias linhas (a logo de cada marca) troca a gravada com
+`definirImagemGravada(envelope, src)` — o `[data-imagem]` volta ao estado
+inicial com a nova imagem (ou com o vazio, com `null`); o título do modal está
+em `[data-modal-titulo]`.
 
 ## Linhas repetidas
 
@@ -1697,6 +1734,16 @@ página.
 
 Versionamento por tag do Git.
 
+- **1.18.0** — Os campos de envio no quadro tracejado: `x-ui.file` e `x-ui.image`
+  com arrastar e soltar, a prévia dentro do quadro e o remover no canto. No `x-ui.file`
+  de vários arquivos, a escolha acumula (miniaturas ou linhas acima do quadro, cada uma
+  com o X), `limit` limita a quantidade e `ui:arquivos` traz `novos`; `text` troca a
+  linha do quadro, e **a prop `button` sai**. `reduce` reduz a foto no navegador antes
+  de enviar (WebP 0,85, o lado maior em pixels), e o `submit` espera a redução
+  (`ligarEsperaDoEnvio`, `arquivosProntos`). A dica passa para dentro do quadro. Novas
+  exportações: `limparArquivos`, `juntarArquivos`, `conferirQuantidade`, `soImagens`,
+  `chaveDoArquivo`, `ligarArrastar`, `contadorDeArrasto`, `marcarOcupado`,
+  `arquivosProntos`, `segurarEnvio`, `ligarEsperaDoEnvio` e as da redução.
 - **1.17.0** — `x-ui.select`: selo na opção (`badge`, texto ou `['label', 'color']` nas
   cores do `x-ui.badge`), à direita do nome na lista e, escolhida a opção, no gatilho.
   Vale em `options` (simples, agrupado e árvore), em `SelectOptions::response(badge: …)`

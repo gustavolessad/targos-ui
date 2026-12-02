@@ -21,6 +21,7 @@
  * com as funções daqui.
  */
 import { limparErroDoCampo, mostrarErroNoCampo } from './errors.js';
+import { megabytes } from './reduce.js';
 
 const UNIDADES = ['KB', 'MB', 'GB', 'TB'];
 
@@ -112,17 +113,6 @@ export function resumoDosArquivos(lista) {
     const quem = arquivos.length === 1 ? arquivos[0].name : `${arquivos.length} arquivos`;
 
     return `${quem} (${tamanhoLegivel(total)})`;
-}
-
-/** O limite do campo em MB: `'10'` → 10; ausente, zero ou inválido → null (sem limite). */
-function megabytes(max) {
-    if (max === null || max === undefined || String(max).trim() === '') {
-        return null;
-    }
-
-    const numero = Number(max);
-
-    return Number.isFinite(numero) && numero > 0 ? numero : null;
 }
 
 /**

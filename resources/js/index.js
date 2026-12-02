@@ -80,7 +80,7 @@ export { ligarBarraLateral } from './sidebar.js';
 export { ligarGraficos } from './chart.js';
 export { ligarCarregamentos, carregarTrecho, resultadoDoCarregamento } from './lazy.js';
 export { ligarRepetidores, adicionarLinha, limparLinhas, substituirIndice, proximoIndice, podeRemover, podeAdicionar } from './repeater.js';
-export { tamanhoLegivel, aceita, resumoDosArquivos, conferirArquivos, chaveDoArquivo, juntarArquivos, soImagens, conferirQuantidade, ligarArquivos } from './file.js';
+export { tamanhoLegivel, aceita, resumoDosArquivos, conferirArquivos, chaveDoArquivo, juntarArquivos, soImagens, conferirQuantidade, ligarArquivos, limparArquivos } from './file.js';
 export { contadorDeArrasto, ligarArrastar } from './arrastar.js';
 export { marcarOcupado, arquivosProntos, segurarEnvio, ligarEsperaDoEnvio } from './ocupados.js';
 export { ligarImagens, definirImagemGravada } from './image.js';

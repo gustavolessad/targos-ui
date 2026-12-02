@@ -21,7 +21,9 @@
  * com as funções daqui.
  */
 import { limparErroDoCampo, mostrarErroNoCampo } from './errors.js';
-import { megabytes } from './reduce.js';
+import { megabytes, reduzirArquivos } from './reduce.js';
+import { ligarArrastar } from './arrastar.js';
+import { marcarOcupado } from './ocupados.js';
 
 const UNIDADES = ['KB', 'MB', 'GB', 'TB'];
 
@@ -196,73 +198,329 @@ export function conferirQuantidade(total, limite, imagens) {
     return `Até ${maximo} ${nome}.`;
 }
 
-function montar(envelope) {
-    if (envelope.dataset.arquivoLigado) {
+/** O que cada quadro montado sabe fazer de fora (o `limparArquivos`). */
+const montados = new WeakMap();
+
+/**
+ * A lista que vai para o nativo: só o `DataTransfer` monta uma `FileList`.
+ * Sem ele (navegador antigo), null — e a escolha não acumula.
+ */
+function listaDeArquivos(arquivos) {
+    if (typeof DataTransfer !== 'function') {
+        return null;
+    }
+
+    const transferencia = new DataTransfer();
+    arquivos.forEach((arquivo) => transferencia.items.add(arquivo));
+
+    return transferencia.files;
+}
+
+const ehImagem = (arquivo) => String(arquivo?.type ?? '').startsWith('image/');
+
+function montar(envelope, { reduzir }) {
+    const caixa = envelope.querySelector('[data-arquivo-nativo-caixa]');
+    const nativo = envelope.querySelector('[data-arquivo-nativo]');
+    const area = envelope.querySelector('[data-arquivo-area]');
+
+    // Marcação que não é a do Blade (escrita à mão, de outra versão): fica o nativo, sem quebrar a tela.
+    if (envelope.dataset.arquivoLigado || ! caixa || ! nativo || ! area) {
         return;
     }
 
     envelope.dataset.arquivoLigado = '1';
+    const convite = envelope.querySelector('[data-arquivo-convite]');
+    const escolhido = envelope.querySelector('[data-arquivo-escolhido]');
+    const nome = envelope.querySelector('[data-arquivo-nome]');
+    const preparando = envelope.querySelector('[data-arquivo-preparando]');
+    const remover = envelope.querySelector('[data-arquivo-remover]');
+    const lista = envelope.querySelector('[data-arquivo-lista]');
+    const grade = envelope.querySelector('[data-arquivo-grade]');
+    const linhas = envelope.querySelector('[data-arquivo-linhas]');
+    const moldeImagem = envelope.querySelector('template[data-arquivo-molde-imagem]');
+    const moldeLinha = envelope.querySelector('template[data-arquivo-molde-linha]');
 
-    const caixa = envelope.querySelector('[data-arquivo-nativo-caixa]');
-    const nativo = envelope.querySelector('[data-arquivo-nativo]');
-    const botao = envelope.querySelector('[data-arquivo-botao]');
-    const nomes = envelope.querySelector('[data-arquivo-nomes]');
-
-    // "Nenhum arquivo escolhido", do Blade: o texto para quando a escolha fica vazia.
-    const semArquivo = nomes.textContent.trim();
+    const varios = envelope.dataset.arquivoVarios !== undefined;
+    const accept = nativo.getAttribute('accept');
+    const imagens = soImagens(accept);
+    // O lado maior da redução, em pixels; sem ele (ou inválido), nada é reduzido.
+    const lado = Number(envelope.dataset.arquivoReduzir) > 0 ? Number(envelope.dataset.arquivoReduzir) : null;
 
     caixa.classList.add('sr-only');
-    botao.hidden = false;
-    nomes.hidden = false;
+    area.hidden = false;
 
-    const escrever = () => {
-        const arquivos = Array.from(nativo.files ?? []);
+    // O navegador pode devolver a escolha ao voltar para a página (o "voltar" do Firefox).
+    let escolhidos = Array.from(nativo.files ?? []);
 
-        nomes.textContent = resumoDosArquivos(arquivos) || semArquivo;
+    // A prévia de cada imagem da lista, pela chave do arquivo; solta quando ele sai.
+    const previas = new Map();
 
-        // O nome inteiro, que o `truncate` corta, no passar do mouse; com vários, um por linha.
-        if (arquivos.length > 0) {
-            nomes.title = arquivos.map((arquivo) => arquivo.name).join('\n');
-        } else {
-            nomes.removeAttribute('title');
+    const previaDe = (arquivo) => {
+        const chave = chaveDoArquivo(arquivo);
+
+        if (! previas.has(chave)) {
+            previas.set(chave, URL.createObjectURL(arquivo));
+        }
+
+        return previas.get(chave);
+    };
+
+    const soltarPrevias = () => {
+        const ficam = new Set(escolhidos.map(chaveDoArquivo));
+
+        previas.forEach((url, chave) => {
+            if (! ficam.has(chave)) {
+                URL.revokeObjectURL(url);
+                previas.delete(chave);
+            }
+        });
+    };
+
+    /** Põe a lista no nativo. Sem `DataTransfer`, só sabe esvaziar. */
+    const gravar = (arquivos) => {
+        const nova = listaDeArquivos(arquivos);
+
+        if (nova) {
+            nativo.files = nova;
+        } else if (arquivos.length === 0) {
+            nativo.value = '';
         }
     };
 
-    nativo.addEventListener('change', () => {
-        const problema = conferirArquivos(nativo.files, {
-            accept: nativo.getAttribute('accept'),
-            max: envelope.dataset.arquivoMax,
-        });
-
-        if (problema) {
-            mostrarErroNoCampo(nativo, problema);
-
-            // A escolha recusada não vai no formulário: com `required`, o navegador volta a cobrar.
-            nativo.value = '';
-        } else {
-            limparErroDoCampo(nativo);
-        }
-
-        escrever();
-
+    const avisar = (novos) => {
         nativo.dispatchEvent(new CustomEvent('ui:arquivos', {
             bubbles: true,
-            detail: { arquivos: Array.from(nativo.files ?? []) },
+            detail: { arquivos: [...escolhidos], novos: [...novos] },
         }));
-    });
+    };
 
-    // O `reset` do formulário esvazia o nativo sem `change`: o texto ao lado acompanha depois que ele acontece.
-    nativo.form?.addEventListener('reset', () => {
-        setTimeout(() => {
-            limparErroDoCampo(nativo);
-            escrever();
+    let desenhar = () => {};
+
+    const removerItem = (arquivo) => {
+        if (nativo.disabled) {
+            return;
+        }
+
+        const chave = chaveDoArquivo(arquivo);
+
+        escolhidos = escolhidos.filter((item) => chaveDoArquivo(item) !== chave);
+        gravar(escolhidos);
+        limparErroDoCampo(nativo);
+        desenhar();
+        avisar([]);
+    };
+
+    const desenharLista = () => {
+        const todasImagens = escolhidos.every(ehImagem);
+        const destino = todasImagens ? grade : linhas;
+
+        lista.hidden = escolhidos.length === 0;
+        grade.hidden = ! todasImagens;
+        linhas.hidden = todasImagens;
+        grade.replaceChildren();
+        linhas.replaceChildren();
+
+        escolhidos.forEach((arquivo) => {
+            const item = (todasImagens ? moldeImagem : moldeLinha).content.firstElementChild.cloneNode(true);
+            const botao = item.querySelector('[data-arquivo-item-remover]');
+
+            if (todasImagens) {
+                const imagem = item.querySelector('[data-arquivo-item-imagem]');
+                imagem.src = previaDe(arquivo);
+                imagem.alt = arquivo.name;
+            } else {
+                const texto = item.querySelector('[data-arquivo-item-nome]');
+                texto.textContent = `${arquivo.name} · ${tamanhoLegivel(arquivo.size)}`;
+                texto.title = arquivo.name;
+            }
+
+            item.title = arquivo.name;
+            botao.setAttribute('aria-label', `Remover ${arquivo.name}`);
+            botao.addEventListener('click', () => removerItem(arquivo));
+
+            destino.append(item);
         });
+    };
+
+    desenhar = () => {
+        soltarPrevias();
+
+        if (varios) {
+            desenharLista();
+
+            return;
+        }
+
+        const arquivo = escolhidos[0] ?? null;
+
+        convite.hidden = arquivo !== null;
+        escolhido.hidden = arquivo === null;
+
+        if (remover) {
+            remover.hidden = arquivo === null;
+        }
+
+        nome.textContent = arquivo ? `${arquivo.name} · ${tamanhoLegivel(arquivo.size)}` : '';
+        nome.title = arquivo ? arquivo.name : '';
+    };
+
+    const recusar = (anteriores, problema) => {
+        mostrarErroNoCampo(nativo, problema);
+
+        // A escolha recusada não fica: o nativo volta ao que tinha (sem `DataTransfer`, esvazia).
+        if (listaDeArquivos(anteriores)) {
+            escolhidos = anteriores;
+            gravar(anteriores);
+        } else {
+            escolhidos = [];
+            nativo.value = '';
+        }
+
+        desenhar();
+    };
+
+    /** Os arquivos conferidos (e reduzidos) entram na escolha: o caminho da janela e o do soltar. */
+    const aceitar = (prontos, anteriores) => {
+        const problema = conferirArquivos(prontos, { accept, max: envelope.dataset.arquivoMax });
+
+        if (problema) {
+            recusar(anteriores, problema);
+            avisar([]);
+
+            return;
+        }
+
+        const { lista: juntos, entraram } = varios
+            ? juntarArquivos(anteriores, prontos)
+            : { lista: prontos.slice(0, 1), entraram: prontos.slice(0, 1) };
+        const demais = conferirQuantidade(juntos.length, envelope.dataset.arquivoLimite, imagens);
+
+        if (demais) {
+            recusar(anteriores, demais);
+            avisar([]);
+
+            return;
+        }
+
+        limparErroDoCampo(nativo);
+
+        // Sem `DataTransfer`, o nativo fica com o que o navegador pôs nele: a escolha de agora, sem acumular.
+        escolhidos = listaDeArquivos(juntos) ? juntos : Array.from(nativo.files ?? []);
+        gravar(escolhidos);
+        desenhar();
+        avisar(entraram);
+    };
+
+    // Com redução, uma escolha por vez: a segunda espera a primeira terminar, e acumula sobre ela.
+    let fila = Promise.resolve();
+    let pendentes = 0;
+
+    const receber = (novos) => {
+        const recebidos = varios ? novos : novos.slice(0, 1);
+
+        // Nada escolhido (a janela cancelada): fica o que estava.
+        if (recebidos.length === 0) {
+            gravar(escolhidos);
+
+            return;
+        }
+
+        if (! lado) {
+            aceitar(recebidos, escolhidos);
+
+            return;
+        }
+
+        const fazer = async () => {
+            const anteriores = escolhidos;
+
+            try {
+                aceitar(await reduzir(recebidos, { lado, accept, max: envelope.dataset.arquivoMax }), anteriores);
+            } finally {
+                pendentes -= 1;
+                preparando.hidden = pendentes === 0;
+            }
+        };
+
+        pendentes += 1;
+        preparando.hidden = false;
+
+        // A fila vazia começa já (o "Preparando…" e a redução na hora); senão, depois da anterior.
+        const trabalho = pendentes === 1 ? fazer() : fila.then(fazer);
+
+        fila = trabalho.catch(() => {});
+
+        // Enquanto reduz, o Salvar espera (ocupados.js).
+        marcarOcupado(nativo.form, fila);
+    };
+
+    nativo.addEventListener('change', () => receber(Array.from(nativo.files ?? [])));
+
+    // Sem `DataTransfer` não há como pôr no nativo o arquivo solto: o quadro só abre a janela.
+    if (typeof DataTransfer === 'function') {
+        ligarArrastar(area, {
+            aoSoltar: (arquivos) => receber(arquivos),
+            desligado: () => nativo.disabled,
+        });
+    }
+
+    const limpar = () => {
+        escolhidos = [];
+        gravar([]);
+        nativo.value = '';
+        limparErroDoCampo(nativo);
+        desenhar();
+    };
+
+    remover?.addEventListener('click', () => {
+        if (nativo.disabled) {
+            return;
+        }
+
+        limpar();
+
+        // O botão sumiu com o arquivo: o foco vai para o campo, e quem usa o teclado segue de onde estava.
+        nativo.focus();
+
+        avisar([]);
     });
 
-    // O navegador pode devolver a escolha ao voltar para a página (o "voltar" do Firefox).
-    escrever();
+    // O `reset` do formulário esvazia o nativo sem `change`: a escolha e a lista acompanham depois que ele acontece.
+    nativo.form?.addEventListener('reset', () => {
+        setTimeout(limpar);
+    });
+
+    montados.set(envelope, { limpar });
+
+    desenhar();
 }
 
-export function ligarArquivos(raiz = document) {
-    raiz.querySelectorAll('[data-arquivo]').forEach(montar);
+/**
+ * Esvazia a escolha de um `<x-ui.file>` (`envelope` é o `[data-arquivo]`):
+ * o nativo, a lista e o erro, sem disparar `ui:arquivos`. É para quem
+ * tomou os arquivos para si (a galeria que sobe na hora). Num quadro não
+ * montado, só esvazia o nativo.
+ */
+export function limparArquivos(envelope) {
+    const montado = envelope ? montados.get(envelope) : null;
+
+    if (montado) {
+        montado.limpar();
+
+        return;
+    }
+
+    const nativo = envelope?.querySelector('[data-arquivo-nativo]');
+
+    if (nativo) {
+        nativo.value = '';
+    }
+}
+
+/**
+ * Liga os `<x-ui.file>` dentro de `raiz`. `reduzir` é quem reduz as
+ * fotos (`reduzirArquivos`, de reduce.js); os testes passam outro.
+ */
+export function ligarArquivos(raiz = document, { reduzir = reduzirArquivos } = {}) {
+    raiz.querySelectorAll('[data-arquivo]').forEach((envelope) => montar(envelope, { reduzir }));
 }

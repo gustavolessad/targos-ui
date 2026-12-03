@@ -7,7 +7,16 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { aceita, conferirArquivos, resumoDosArquivos, tamanhoLegivel } from '../../resources/js/file.js';
+import {
+    aceita,
+    chaveDoArquivo,
+    conferirArquivos,
+    conferirQuantidade,
+    juntarArquivos,
+    resumoDosArquivos,
+    soImagens,
+    tamanhoLegivel,
+} from '../../resources/js/file.js';
 
 const MB = 1024 * 1024;
 
@@ -104,4 +113,45 @@ test('conferirArquivos: sem max (ausente, vazio ou zero), não há limite de tam
     assert.equal(conferirArquivos([arquivo('enorme.iso', 5000 * MB)], { max: undefined }), null);
     assert.equal(conferirArquivos([arquivo('enorme.iso', 5000 * MB)], { max: '' }), null);
     assert.equal(conferirArquivos([arquivo('enorme.iso', 5000 * MB)], { max: 0 }), null);
+});
+
+test('chaveDoArquivo: nome, tamanho e data', () => {
+    assert.equal(chaveDoArquivo({ name: 'a.jpg', size: 10, lastModified: 7 }), 'a.jpg:10:7');
+});
+
+test('juntarArquivos não repete o mesmo arquivo, e diz quais entraram', () => {
+    const a = { name: 'a.jpg', size: 10, lastModified: 1 };
+    const b = { name: 'b.jpg', size: 20, lastModified: 2 };
+
+    assert.deepEqual(juntarArquivos([a], [{ ...a }, b]), { lista: [a, b], entraram: [b] });
+    assert.deepEqual(juntarArquivos([], [b, { ...b }]), { lista: [b], entraram: [b] });
+    assert.deepEqual(juntarArquivos([a, b], []), { lista: [a, b], entraram: [] });
+});
+
+test('juntarArquivos: o mesmo nome com outra data é outro arquivo', () => {
+    const a = { name: 'a.jpg', size: 10, lastModified: 1 };
+    const outro = { name: 'a.jpg', size: 10, lastModified: 2 };
+
+    assert.equal(juntarArquivos([a], [outro]).lista.length, 2);
+});
+
+test('conferirQuantidade: o limite de arquivos do campo', () => {
+    assert.equal(conferirQuantidade(6, 5, true), 'Até 5 imagens.');
+    assert.equal(conferirQuantidade(6, '5', false), 'Até 5 arquivos.');
+    assert.equal(conferirQuantidade(2, 1, false), 'Até 1 arquivo.');
+    assert.equal(conferirQuantidade(2, 1, true), 'Até 1 imagem.');
+    assert.equal(conferirQuantidade(5, 5, true), null);
+    assert.equal(conferirQuantidade(99, null, true), null);
+    assert.equal(conferirQuantidade(99, '', true), null);
+    assert.equal(conferirQuantidade(99, 0, true), null);
+});
+
+test('soImagens: o accept só de imagens', () => {
+    assert.equal(soImagens('image/jpeg,image/png,image/webp'), true);
+    assert.equal(soImagens('image/*'), true);
+    assert.equal(soImagens('.jpg, .PNG,.webp'), true);
+    assert.equal(soImagens('.pdf,image/jpeg'), false);
+    assert.equal(soImagens('.xml,text/xml'), false);
+    assert.equal(soImagens(null), false);
+    assert.equal(soImagens(''), false);
 });

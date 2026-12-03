@@ -45,6 +45,7 @@ import { ligarEnvioImplicito } from './implicit-submit.js';
 import { ligarNaoSalvo } from './unsaved.js';
 import { ligarEnvios } from './submit.js';
 import { ligarAlertas } from './alert.js';
+import { ligarEsperaDoEnvio } from './ocupados.js';
 
 export { MASCARAS, aplicarMascara, ligarMascaras, valorLimpo, mensagemInvalida, validarCpf, validarCnpj, validarTelefone, validarCep } from './masks.js';
 export { mostrarErros, limparErros, mostrarErroNoCampo, limparErroDoCampo, campoDe, nomeHtml, limparErrosDoFormulario, classesSemErro } from './errors.js';
@@ -79,8 +80,11 @@ export { ligarBarraLateral } from './sidebar.js';
 export { ligarGraficos } from './chart.js';
 export { ligarCarregamentos, carregarTrecho, resultadoDoCarregamento } from './lazy.js';
 export { ligarRepetidores, adicionarLinha, limparLinhas, substituirIndice, proximoIndice, podeRemover, podeAdicionar } from './repeater.js';
-export { tamanhoLegivel, aceita, resumoDosArquivos, conferirArquivos, ligarArquivos } from './file.js';
+export { tamanhoLegivel, aceita, resumoDosArquivos, conferirArquivos, chaveDoArquivo, juntarArquivos, soImagens, conferirQuantidade, ligarArquivos, limparArquivos } from './file.js';
+export { contadorDeArrasto, ligarArrastar } from './arrastar.js';
+export { marcarOcupado, arquivosProntos, segurarEnvio, ligarEsperaDoEnvio } from './ocupados.js';
 export { ligarImagens, definirImagemGravada } from './image.js';
+export { QUALIDADE, megabytes, desenharReduzida, ehImagemReduzivel, medidaReduzida, aceitaWebp, tipoDeSaida, nomeComTipo, reduzirImagem, reduzirArquivos } from './reduce.js';
 export { ligarFiltros, camposForaDaUrl, enviaAoMudar } from './filters.js';
 export { ligarPreenchimentos, preencherFormulario, escreverNoCampo, textoDoValor, temValor, voltarAoInicio } from './form-fill.js';
 export { ligarCondicionais, interpretarCondicao, interpretarCondicoes, condicaoVale, condicoesValem, valorDaChave } from './conditional.js';
@@ -97,6 +101,8 @@ export { ligarAlertas, dispensarAlerta } from './alert.js';
  * é sempre o último.
  */
 export function ligarUi(antesDosEnvios = () => {}) {
+    // O Salvar que espera a foto ser reduzida: na captura do `document`, antes de todo ouvinte de `submit`.
+    ligarEsperaDoEnvio();
     ligarMascaras();
     ligarCamadas();
     ligarTema();

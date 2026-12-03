@@ -9,6 +9,7 @@ import test from 'node:test';
 import {
     QUALIDADE,
     aceitaWebp,
+    desenharReduzida,
     ehImagemReduzivel,
     megabytes,
     medidaReduzida,
@@ -208,4 +209,17 @@ test('reduzirArquivos: um por vez, na ordem', async () => {
 
     assert.deepEqual(ordem, ['a.jpg', 'c.png']);
     assert.deepEqual(lista.map((item) => item.name), ['a.webp', 'b.pdf', 'c.webp']);
+});
+
+test('desenharReduzida: desenha na medida com a suavização alta (a baixa serrilha a textura da foto)', () => {
+    const chamadas = [];
+    const contexto = {
+        imageSmoothingEnabled: false,
+        imageSmoothingQuality: 'low',
+        drawImage: (...argumentos) => chamadas.push({ argumentos, qualidade: contexto.imageSmoothingQuality, ligada: contexto.imageSmoothingEnabled }),
+    };
+
+    desenharReduzida(contexto, 'fonte', 1200, 900);
+
+    assert.deepEqual(chamadas, [{ argumentos: ['fonte', 0, 0, 1200, 900], qualidade: 'high', ligada: true }]);
 });

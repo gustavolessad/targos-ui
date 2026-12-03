@@ -97,6 +97,17 @@ export function nomeComTipo(nome, tipo) {
     return `${base}.${extensao}`;
 }
 
+/**
+ * Desenha a imagem na medida nova. A suavização vai na alta: a padrão
+ * (`low`) reduz de 4000 para 1200 px sem média dos vizinhos, e a textura
+ * da foto (tecido, madeira, moldura) sai serrilhada.
+ */
+export function desenharReduzida(contexto, fonte, largura, altura) {
+    contexto.imageSmoothingEnabled = true;
+    contexto.imageSmoothingQuality = 'high';
+    contexto.drawImage(fonte, 0, 0, largura, altura);
+}
+
 let webpDoNavegador = null;
 
 /** O navegador de verdade: `createImageBitmap` e um canvas. */
@@ -111,7 +122,7 @@ const IO_DO_NAVEGADOR = {
     async codificar(fonte, largura, altura, tipo, qualidade) {
         if (typeof OffscreenCanvas === 'function') {
             const tela = new OffscreenCanvas(largura, altura);
-            tela.getContext('2d').drawImage(fonte, 0, 0, largura, altura);
+            desenharReduzida(tela.getContext('2d'), fonte, largura, altura);
 
             return tela.convertToBlob({ type: tipo, quality: qualidade });
         }
@@ -119,7 +130,7 @@ const IO_DO_NAVEGADOR = {
         const tela = document.createElement('canvas');
         tela.width = largura;
         tela.height = altura;
-        tela.getContext('2d').drawImage(fonte, 0, 0, largura, altura);
+        desenharReduzida(tela.getContext('2d'), fonte, largura, altura);
 
         return new Promise((resolver) => tela.toBlob(resolver, tipo, qualidade));
     },

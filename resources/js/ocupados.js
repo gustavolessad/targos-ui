@@ -19,6 +19,9 @@
 /** O trabalho em andamento de cada formulário. */
 const trabalhos = new WeakMap();
 
+/** O envio segurado de cada formulário, esperando o trabalho: o botão que o pediu. */
+const reenvios = new WeakMap();
+
 /**
  * Registra `trabalho` (uma promessa) no `formulario` até ele terminar,
  * bem ou mal. Devolve o próprio trabalho. Sem formulário, só o devolve.
@@ -65,9 +68,20 @@ export function segurarEnvio(evento) {
     evento.preventDefault();
     evento.stopImmediatePropagation();
 
-    const botao = evento.submitter ?? null;
+    // Um reenvio por formulário: o segundo clique durante a espera só troca o botão (o último vale).
+    const jaEsperando = reenvios.has(formulario);
+
+    reenvios.set(formulario, evento.submitter ?? null);
+
+    if (jaEsperando) {
+        return;
+    }
 
     arquivosProntos(formulario).then(() => {
+        const botao = reenvios.get(formulario);
+
+        reenvios.delete(formulario);
+
         // O botão que saiu do formulário (a tela foi trocada) não pode ir: o `requestSubmit` o recusaria.
         formulario.requestSubmit(botao && botao.form === formulario ? botao : undefined);
     });

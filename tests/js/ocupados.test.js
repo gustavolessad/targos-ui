@@ -146,3 +146,19 @@ test('arquivosProntos sem formulário, ou sem trabalho, resolve na hora', async 
 test('marcarOcupado sem formulário só devolve o trabalho', async () => {
     assert.equal(await marcarOcupado(null, Promise.resolve('feito')), 'feito');
 });
+
+test('dois Salvar durante o trabalho reenviam uma vez só, com o último botão', async () => {
+    const formulario = formularioFalso();
+    const primeiro = { form: formulario };
+    const segundo = { form: formulario };
+    const reduzindo = trabalho();
+
+    marcarOcupado(formulario, reduzindo.promessa);
+    segurarEnvio(eventoFalso(formulario, primeiro));
+    segurarEnvio(eventoFalso(formulario, segundo));
+
+    reduzindo.resolver();
+    await andar();
+
+    assert.deepEqual(formulario.reenvios, [segundo]);
+});

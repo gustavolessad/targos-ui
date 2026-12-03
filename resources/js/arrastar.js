@@ -52,29 +52,38 @@ export function ligarArrastar(area, { aoSoltar, desligado = () => false }) {
         area.removeAttribute('data-arrastando');
     };
 
+    /*
+     * Desligado, o quadro segue tomando o arrasto para si, com o cursor de
+     * "não pode": largado sem dono, o arquivo seria aberto na aba — e a
+     * galeria cheia que ainda sobe fotos perderia os envios.
+     */
+    const tomar = (evento) => {
+        evento.preventDefault();
+
+        if (evento.dataTransfer) {
+            evento.dataTransfer.dropEffect = desligado() ? 'none' : 'copy';
+        }
+    };
+
     area.addEventListener('dragenter', (evento) => {
-        if (! trazArquivos(evento) || desligado()) {
+        if (! trazArquivos(evento)) {
             return;
         }
 
-        evento.preventDefault();
+        tomar(evento);
 
-        if (contador.entrou()) {
+        if (contador.entrou() && ! desligado()) {
             area.setAttribute('data-arrastando', '');
         }
     });
 
     area.addEventListener('dragover', (evento) => {
-        if (! trazArquivos(evento) || desligado()) {
+        if (! trazArquivos(evento)) {
             return;
         }
 
-        // Sem ele, o navegador não deixa soltar aqui.
-        evento.preventDefault();
-
-        if (evento.dataTransfer) {
-            evento.dataTransfer.dropEffect = 'copy';
-        }
+        // Sem o `preventDefault`, o navegador não deixa soltar aqui (e, soltando, abriria o arquivo).
+        tomar(evento);
     });
 
     area.addEventListener('dragleave', () => {

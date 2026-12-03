@@ -84,7 +84,7 @@ export { tamanhoLegivel, aceita, resumoDosArquivos, conferirArquivos, chaveDoArq
 export { contadorDeArrasto, ligarArrastar } from './arrastar.js';
 export { marcarOcupado, arquivosProntos, segurarEnvio, ligarEsperaDoEnvio } from './ocupados.js';
 export { ligarImagens, definirImagemGravada } from './image.js';
-export { QUALIDADE, megabytes, ehImagemReduzivel, medidaReduzida, aceitaWebp, tipoDeSaida, nomeComTipo, reduzirImagem, reduzirArquivos } from './reduce.js';
+export { QUALIDADE, megabytes, desenharReduzida, ehImagemReduzivel, medidaReduzida, aceitaWebp, tipoDeSaida, nomeComTipo, reduzirImagem, reduzirArquivos } from './reduce.js';
 export { ligarFiltros, camposForaDaUrl, enviaAoMudar } from './filters.js';
 export { ligarPreenchimentos, preencherFormulario, escreverNoCampo, textoDoValor, temValor, voltarAoInicio } from './form-fill.js';
 export { ligarCondicionais, interpretarCondicao, interpretarCondicoes, condicaoVale, condicoesValem, valorDaChave } from './conditional.js';

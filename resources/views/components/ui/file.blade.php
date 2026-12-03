@@ -188,7 +188,7 @@
                    'hover:border-neutral-400 hover:bg-neutral-50 dark:hover:border-neutral-600 dark:hover:bg-neutral-900',
                    '[&[data-arrastando]]:border-primary-500 [&[data-arrastando]]:bg-primary-50 dark:[&[data-arrastando]]:bg-primary-950/30',
                    'peer-has-focus-visible:ring-4 peer-has-focus-visible:ring-neutral-400/30',
-                   'peer-has-disabled:pointer-events-none peer-has-disabled:opacity-60',
+                   'peer-has-disabled:cursor-not-allowed peer-has-disabled:opacity-60 peer-has-disabled:hover:bg-transparent',
                    'border-neutral-300 dark:border-neutral-700' => ! $temErro,
                    'border-danger-400 dark:border-danger-500' => $temErro,
                    'items-center justify-start px-4' => $linha,

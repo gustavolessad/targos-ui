@@ -19,6 +19,18 @@ return [
     'falsy' => false,
 
     /*
+     * Onde fica o título do `<x-ui.page-header>`.
+     *
+     * `content`: no alto do conteúdo, grande, com as ações na mesma linha.
+     *
+     * `topbar`: na `<x-ui.topbar>`, logo depois do botão da barra lateral,
+     * menor e cortado com "…" quando não cabe; no conteúdo ficam só os
+     * selos, o subtítulo e as ações. Só serve ao layout que tem a barra de
+     * cima: sem ela, a página fica sem título.
+     */
+    'page_title' => 'content',
+
+    /*
      * As chaves de sessão que o `<x-ui.toast />` mostra, por tipo. A
      * primeira com texto vale.
      */

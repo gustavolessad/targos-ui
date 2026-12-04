@@ -299,6 +299,14 @@ chips que dizem o estado do que a tela mostra. Centrados na altura do título;
 quando não cabem (no celular), quebram para baixo dele. O envelope do `aside`
 leva `data-cabecalho-selos` e aceita classes (`<x-slot:aside class="ms-1">`).
 
+**Título na barra de cima.** Com `'page_title' => 'topbar'` no `config/ui.php`, o
+título (em `text-base`, `sm:text-lg`, cortado com "…" e com o inteiro no `title`) e o
+caminho (do `md` para cima) vão para a `x-ui.topbar`, logo depois do slot `start`, pela
+pilha `ui-page-title`; o envelope leva `data-titulo-na-barra`. No conteúdo ficam os
+selos e o subtítulo à esquerda e as ações à direita, centrados na linha; sem nenhum
+deles, o topo do conteúdo não aparece. Só para o layout com a barra de cima: sem ela, a
+página fica sem título.
+
 ## Select
 
 ```blade
@@ -1734,6 +1742,11 @@ página.
 
 Versionamento por tag do Git.
 
+- **1.18.1** — `x-ui.page-header`: o título pode ir para a barra de cima
+  (`'page_title' => 'topbar'` no `config/ui.php`; o padrão, `content`, não muda nada). A
+  `x-ui.topbar` mostra a pilha `ui-page-title` depois do slot `start`. O caminho virou a
+  peça `x-ui.page-header.breadcrumbs`, e o cabeçalho sem ações não desenha mais a
+  `div` vazia delas.
 - **1.18.0** — Os campos de envio no quadro tracejado: `x-ui.file` e `x-ui.image`
   com arrastar e soltar, a prévia dentro do quadro e o remover no canto. No `x-ui.file`
   de vários arquivos, a escolha acumula (miniaturas ou linhas acima do quadro, cada uma

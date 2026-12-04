@@ -18,6 +18,11 @@
 
     Fixa no topo ao rolar (21/11/2026), com o fundo da área de conteúdo e
     uma linha fina embaixo: o conteúdo passa por baixo dela.
+
+    Logo depois do `start` fica a pilha `ui-page-title`: o título do
+    `x-ui.page-header` quando `config('ui.page_title')` é `topbar` (1.18.1).
+    Ela ocupa o meio e encolhe antes dos botões da direita; vazia, é só o
+    espaço que empurra o slot principal para a ponta.
 --}}
 {{-- 56px (h-14): o x-ui.content desconta esta altura no min-h da área de conteúdo. --}}
 <header data-barra-superior {{ $attributes->class([
@@ -35,7 +40,7 @@
 
     {{ $start ?? '' }}
 
-    <div class="flex-1"></div>
+    <div class="flex min-w-0 flex-1 items-center">@stack('ui-page-title')</div>
 
     {{ $slot }}
 </header>

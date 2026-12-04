@@ -68,7 +68,7 @@ export { ajustar, somarPasso, limparDigitado, ligarNumeros } from './number.js';
 export { centesimosDe, decimalDePercentual, centesimosColados, lerPercentualDigitado, textoDoPercentual, ligarPercentuais } from './percent.js';
 export { ligarDecimais } from './decimal.js';
 export { ligarAfixos, anuncioDoAfixo } from './affix.js';
-export { ligarDicas } from './tooltip.js';
+export { desvioDaDica, encaixarDica, ladoDaDica, ligarDicas } from './tooltip.js';
 export { ligarCopiar, ligarImprimir } from './copy.js';
 export { ligarAlternancias } from './alternancia.js';
 export { marcarCarregando, desmarcarCarregando, ligarEnvios } from './submit.js';

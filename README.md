@@ -1813,6 +1813,12 @@ Versionamento por tag do Git.
   recolhe dentro dela, à direita do logo (`collapsible`): recolhida, a barra espia — abre por
   cima da tela com o mouse por cima e recolhe quando ele sai (`data-espiando`, `criarEspiada`
   em `espiada.js`); a variante `recolhida:` deixa de valer na barra que espia e em quem a contém.
+  O `x-ui.tooltip` abre do lado oposto quando o pedido (`side`) não cabe na janela e do outro
+  há mais espaço — a regra do menu e do calendário, nos quatro lados (`ladoDaDica`) —, e anda
+  no outro eixo para não passar da borda (`desvioDaDica`, com a seta apontando para o item):
+  antes, a dica que abria para baixo no pé da tela esticava a página e criava a barra de rolagem.
+  A posição segue o `data-lado` da bolha, que o `encaixarDica` troca ao entrar o mouse ou o
+  foco (e ao abrir a de clique); o envelope ganha `data-dica`.
 - **1.18.0** — Os campos de envio no quadro tracejado: `x-ui.file` e `x-ui.image`
   com arrastar e soltar, a prévia dentro do quadro e o remover no canto. No `x-ui.file`
   de vários arquivos, a escolha acumula (miniaturas ou linhas acima do quadro, cada uma

@@ -5,8 +5,10 @@
  * o layers.js, que mexe no `window` ao carregar).
  */
 
-/* O mouse que só atravessa a barra não a abre; o que sai por um instante não a fecha. */
-export const ESPIADA_ABRE = 150;
+/*
+ * O mouse que sai por um instante não a fecha. Para abrir não há espera
+ * (pedido do dono, 04/12/2026): com ela, a barra parecia lenta.
+ */
 export const ESPIADA_FECHA = 150;
 
 /**
@@ -16,8 +18,8 @@ export const ESPIADA_FECHA = 150;
  * barra está recolhida no computador. Só regras do tempo, sem DOM — os
  * eventos da barra chamam os métodos.
  *
- * - O mouse abre depois de `ESPIADA_ABRE` e fecha `ESPIADA_FECHA` depois
- *   de sair; o foco do teclado abre na hora e fecha ao sair da barra.
+ * - O mouse abre na hora e fecha `ESPIADA_FECHA` depois de sair; o foco
+ *   do teclado abre na hora e fecha ao sair da barra.
  * - Recolher pelo botão fecha na hora: o mouse está em cima dele, e a barra
  *   abriria de novo debaixo do clique. Ela só volta a espiar depois que o
  *   mouse sai e entra. Pelo teclado, o foco segue no botão, e a barra fica
@@ -65,7 +67,7 @@ export function criarEspiada({ mostrar, esconder, pode, relogio = globalThis }) 
             if (aberta) {
                 parar();
             } else if (! segurando && pode()) {
-                depois(abrir, ESPIADA_ABRE);
+                abrir();
             }
         },
 

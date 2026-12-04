@@ -1,14 +1,14 @@
 /*
  * A espiada da barra recolhida (resources/js/espiada.js): com o botão dentro
  * da barra (`x-ui.sidebar collapsible`), o mouse por cima da barra recolhida a
- * abre por cima da tela, e ela volta a recolher quando o mouse sai. Roda com
+ * abre por cima da tela na hora, e ela volta a recolher quando o mouse sai. Roda com
  * `npm test`, sem navegador — aqui, as regras do tempo; o DOM só põe e tira o
  * `data-espiando`.
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { criarEspiada, ESPIADA_ABRE, ESPIADA_FECHA } from '../../resources/js/espiada.js';
+import { criarEspiada, ESPIADA_FECHA } from '../../resources/js/espiada.js';
 
 /* Um relógio de mentira: os `setTimeout` só rodam quando o teste anda o tempo. */
 function relogioFalso() {
@@ -51,33 +51,17 @@ function montar({ recolhida = true } = {}) {
     return { relogio, estado, espiada };
 }
 
-test('o mouse por cima da barra recolhida a abre, depois de um instante', () => {
-    const { relogio, estado, espiada } = montar();
+test('o mouse por cima da barra recolhida a abre na hora, sem espera', () => {
+    const { estado, espiada } = montar();
 
     espiada.mouseEntrou();
-    relogio.andar(ESPIADA_ABRE - 1);
-    assert.equal(estado.espiando, false);
-
-    relogio.andar(1);
     assert.equal(estado.espiando, true);
-});
-
-test('o mouse que só passa pela barra não a abre', () => {
-    const { relogio, estado, espiada } = montar();
-
-    espiada.mouseEntrou();
-    relogio.andar(ESPIADA_ABRE / 2);
-    espiada.mouseSaiu();
-    relogio.andar(ESPIADA_ABRE * 2);
-
-    assert.equal(estado.espiando, false);
 });
 
 test('o mouse que sai fecha a barra, e o que volta a tempo a mantém aberta', () => {
     const { relogio, estado, espiada } = montar();
 
     espiada.mouseEntrou();
-    relogio.andar(ESPIADA_ABRE);
 
     espiada.mouseSaiu();
     relogio.andar(ESPIADA_FECHA / 2);
@@ -94,7 +78,7 @@ test('a barra aberta não espia: o mouse por cima não faz nada', () => {
     const { relogio, estado, espiada } = montar({ recolhida: false });
 
     espiada.mouseEntrou();
-    relogio.andar(ESPIADA_ABRE * 2);
+    relogio.andar(ESPIADA_FECHA * 2);
 
     assert.equal(estado.espiando, false);
 });
@@ -106,17 +90,16 @@ test('recolher pelo botão fecha na hora, e só volta a espiar depois que o mous
     espiada.mouseEntrou();
     estado.recolhida = true;
     espiada.alternou(true);
-    relogio.andar(ESPIADA_ABRE * 2);
+    relogio.andar(ESPIADA_FECHA * 2);
     assert.equal(estado.espiando, false);
 
     // Um mouseenter repetido, sem ter saído, ainda não abre.
     espiada.mouseEntrou();
-    relogio.andar(ESPIADA_ABRE * 2);
+    relogio.andar(ESPIADA_FECHA * 2);
     assert.equal(estado.espiando, false);
 
     espiada.mouseSaiu();
     espiada.mouseEntrou();
-    relogio.andar(ESPIADA_ABRE);
     assert.equal(estado.espiando, true);
 });
 
@@ -124,7 +107,6 @@ test('fixar a barra aberta pelo botão tira a espiada', () => {
     const { relogio, estado, espiada } = montar();
 
     espiada.mouseEntrou();
-    relogio.andar(ESPIADA_ABRE);
     assert.equal(estado.espiando, true);
 
     estado.recolhida = false;
@@ -134,7 +116,7 @@ test('fixar a barra aberta pelo botão tira a espiada', () => {
     // Aberta de vez, sair e entrar não a faz espiar.
     espiada.mouseSaiu();
     espiada.mouseEntrou();
-    relogio.andar(ESPIADA_ABRE * 2);
+    relogio.andar(ESPIADA_FECHA * 2);
     assert.equal(estado.espiando, false);
 });
 
@@ -166,17 +148,20 @@ test('o foco dentro segura a barra aberta quando o mouse sai, e recolher pelo te
     assert.equal(estado.espiando, true);
 });
 
-test('fechar tira a espiada e esquece o que estava esperando', () => {
+test('fechar tira a espiada e esquece o fechamento que estava esperando', () => {
     const { relogio, estado, espiada } = montar();
 
     espiada.mouseEntrou();
-    relogio.andar(ESPIADA_ABRE);
     espiada.fechar();
     assert.equal(estado.espiando, false);
 
+    // Aberta de novo e com o fechamento marcado: o fechar o adianta, e o tempo depois não mexe em nada.
     espiada.mouseSaiu();
     espiada.mouseEntrou();
+    espiada.mouseSaiu();
     espiada.fechar();
-    relogio.andar(ESPIADA_ABRE * 2);
+    assert.equal(estado.espiando, false);
+
+    relogio.andar(ESPIADA_FECHA * 2);
     assert.equal(estado.espiando, false);
 });

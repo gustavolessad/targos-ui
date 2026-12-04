@@ -25,11 +25,12 @@
     blocos a `space-y-2` um do outro — o menu de uma loja inteira cabe
     numa tela de notebook sem rolar.
 
-    No claro, uma linha fina na borda direita, a mesma da barra superior
+    Uma linha fina na borda direita, a mesma da barra superior
     (21/11/2026): sem a sombra do conteúdo, só o branco sobre o cinza-claro
-    mal separava as duas. No escuro, o contraste basta.
+    mal separava as duas. No escuro também (1.18.1), na cor da linha da
+    barra secundária (`neutral-800`), que tem o mesmo fundo da barra lateral.
 --}}
-<nav data-barra {{ $attributes->class(['flex h-full flex-col border-e border-neutral-200 bg-white text-sm dark:border-e-0 dark:bg-neutral-900']) }}>
+<nav data-barra {{ $attributes->class(['flex h-full flex-col border-e border-neutral-200 bg-white text-sm dark:border-neutral-800 dark:bg-neutral-900']) }}>
     @isset($logo)
         <div class="flex h-20 shrink-0 items-center px-5 recolhida:justify-center recolhida:overflow-hidden recolhida:px-0">
             {{-- `contents`: o envelope não entra no layout; existe só para o logo poder sumir. --}}

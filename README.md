@@ -1777,7 +1777,8 @@ Versionamento por tag do Git.
   `--altura-barra-superior` (`ligarBarraSuperior`, `alturaDaBarra`), que o `x-ui.content` e o
   `scroll-padding-top` usam; a linha de baixo da barra é sombra de dentro, e ela mede 56px
   sem a secundária. O caminho virou a peça `x-ui.page-header.breadcrumbs`, e o cabeçalho sem
-  ações não desenha mais a `div` vazia delas.
+  ações não desenha mais a `div` vazia delas. A `x-ui.sidebar` ganha a linha da borda direita
+  também no tema escuro (`neutral-800`, a da barra secundária).
 - **1.18.0** — Os campos de envio no quadro tracejado: `x-ui.file` e `x-ui.image`
   com arrastar e soltar, a prévia dentro do quadro e o remover no canto. No `x-ui.file`
   de vários arquivos, a escolha acumula (miniaturas ou linhas acima do quadro, cada uma

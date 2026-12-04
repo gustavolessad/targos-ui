@@ -303,9 +303,10 @@ leva `data-cabecalho-selos` e aceita classes (`<x-slot:aside class="ms-1">`).
 **Cabeçalho na barra de cima.** Com `'page_header' => 'topbar'` no `config/ui.php`:
 
 - o título (em `text-base`, `sm:text-lg`, cortado com "…" e com o inteiro no `title`) e o
-  caminho (do `md` para cima) vão para a `x-ui.topbar`, logo depois do slot `start`, pela
-  pilha `ui-page-title` (o envelope leva `data-titulo-na-barra`);
-- o "Voltar" e as ações vão para a ponta direita da **barra secundária**, pela pilha
+  caminho (do `md` para cima) vão para a esquerda da **barra secundária**, pela pilha
+  `ui-page-title` (o envelope leva `data-titulo-na-barra`); com as abas da tela ali, o
+  título fica só para o leitor de tela (`sr-only`), porque a aba acesa já é o título;
+- o "Voltar" e as ações vão para a ponta direita da barra secundária, pela pilha
   `ui-page-actions`; abaixo do `lg`, numa linha de botões da mesma largura;
 - no conteúdo ficam só os selos e o subtítulo; sem eles, o topo do conteúdo não aparece.
 
@@ -315,11 +316,12 @@ Só para o layout com a barra de cima: sem ela, a página fica sem título e sem
 ### A barra secundária
 
 A segunda linha da `x-ui.topbar` (`data-barra-secundaria`), separada dela por uma linha
-fina e com o fundo da barra lateral, fixa junto. Aparece quando a tela manda alguma coisa
-para ela:
+fina e com o fundo da barra lateral, fixa junto, com o recuo do `x-ui.content` (`px-6`,
+`lg:px-10`) para casar com a tela. Aparece quando a tela manda alguma coisa para ela:
 
 | Pilha | Quem manda | Onde fica |
 |---|---|---|
+| `ui-page-title` | o título do `x-ui.page-header` | à esquerda, quando não há abas; com elas, só para o leitor de tela |
 | `ui-page-tabs` | o `x-ui.tabs` de navegação com `topbar` | à esquerda, como links da altura da barra, com o traço da cor do sistema embaixo do aberto |
 | `ui-page-actions` | as ações do `x-ui.page-header` | à direita (`data-barra-acoes`) |
 | `ui-page-filters` | o "Filtros" e o "Limpar" da `x-ui.filter-bar`, só abaixo do `lg` | antes das ações, do tamanho delas |
@@ -1767,10 +1769,11 @@ página.
 Versionamento por tag do Git.
 
 - **1.18.1** — O cabeçalho da tela na barra de cima, opcional (`'page_header' => 'topbar'`
-  no `config/ui.php`; o padrão, `content`, não muda nada): o título do `x-ui.page-header` vai
-  para a `x-ui.topbar`, e o "Voltar" e as ações para a **barra secundária**, uma segunda linha
-  da `x-ui.topbar` que também recebe as abas de navegação (`topbar` no `x-ui.tabs`, como links
-  com traço) e, no celular, o "Filtros" da `x-ui.filter-bar`. A altura da barra vai para
+  no `config/ui.php`; o padrão, `content`, não muda nada): o título, o "Voltar" e as ações do
+  `x-ui.page-header` vão para a **barra secundária**, uma segunda linha da `x-ui.topbar`, com o
+  recuo do conteúdo, que também recebe as abas de navegação (`topbar` no `x-ui.tabs`, como links
+  com traço; com elas, o título fica só para o leitor de tela) e, no celular, o "Filtros" da
+  `x-ui.filter-bar`. A altura da barra vai para
   `--altura-barra-superior` (`ligarBarraSuperior`, `alturaDaBarra`), que o `x-ui.content` e o
   `scroll-padding-top` usam; a linha de baixo da barra é sombra de dentro, e ela mede 56px
   sem a secundária. O caminho virou a peça `x-ui.page-header.breadcrumbs`, e o cabeçalho sem

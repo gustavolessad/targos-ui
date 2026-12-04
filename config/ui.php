@@ -24,11 +24,12 @@ return [
      * `content`: no alto do conteúdo, o título grande com as ações na mesma
      * linha.
      *
-     * `topbar`: na `<x-ui.topbar>`. O título, menor e cortado com "…" quando
-     * não cabe, logo depois do botão da barra lateral; o "Voltar" e as ações
-     * na ponta direita da barra secundária, embaixo dela; e, abaixo do `lg`,
-     * o "Filtros" do `<x-ui.filter-bar>` também ali, do tamanho das ações. No
-     * conteúdo ficam só os selos e o subtítulo. Só serve ao layout que tem a
+     * `topbar`: na barra secundária da `<x-ui.topbar>`, embaixo dela. O
+     * título à esquerda, menor e cortado com "…" quando não cabe (com as abas
+     * da tela ali, só para o leitor de tela: a aba acesa é o título); o
+     * "Voltar" e as ações à direita; e, abaixo do `lg`, o "Filtros" do
+     * `<x-ui.filter-bar>` também ali, do tamanho das ações. No conteúdo ficam
+     * só os selos e o subtítulo. Só serve ao layout que tem a
      * barra de cima: sem ela, a página fica sem título e sem botões.
      */
     'page_header' => 'content',

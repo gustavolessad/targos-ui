@@ -19,20 +19,19 @@
     Fixa no topo ao rolar (21/11/2026), com o fundo da área de conteúdo e
     uma linha fina embaixo: o conteúdo passa por baixo dela.
 
-    Logo depois do `start` fica a pilha `ui-page-title`: o título do
-    `x-ui.page-header` quando `config('ui.page_header')` é `topbar` (1.18.1).
-    Ela ocupa o meio e encolhe antes dos botões da direita; vazia, é só o
-    espaço que empurra o slot principal para a ponta.
-
     **A barra secundária** (1.18.1), embaixo, com a linha que a separa e o
-    fundo da barra lateral (`data-barra-secundaria`), fixa junto:
-    - à esquerda, a pilha `ui-page-tabs` — o `x-ui.tabs` de navegação com
-      `topbar`;
-    - à direita, a pilha `ui-page-actions` — as ações do `x-ui.page-header`
-      — e, abaixo do `lg`, antes delas, a `ui-page-filters` — o "Filtros" do
-      `x-ui.filter-bar`.
+    fundo da barra lateral (`data-barra-secundaria`), fixa junto, com o recuo
+    do `x-ui.content` (`px-6`, `lg:px-10`) para casar com a tela:
+    - à esquerda, as abas de navegação da tela (a pilha `ui-page-tabs`, o
+      `x-ui.tabs` com `topbar`) ou, sem elas, o título do `x-ui.page-header`
+      (a pilha `ui-page-title`). Com abas, a acesa já diz onde se está: o
+      título fica só para o leitor de tela (`sr-only`), e a página não perde
+      o `<h1>`;
+    - à direita, as ações do `x-ui.page-header` (a pilha `ui-page-actions`) e,
+      abaixo do `lg`, antes delas, o "Filtros" do `x-ui.filter-bar` (a
+      `ui-page-filters`).
     Abaixo do `lg`, os botões descem para uma linha própria, todos da mesma
-    largura. Sem nenhuma das três, a barra secundária não existe.
+    largura. Sem nada disso, a barra secundária não existe.
 
     A linha fina de baixo é sombra de dentro, e não borda: sem a barra
     secundária, a barra mede exatamente 56px. A altura de verdade vai para
@@ -40,6 +39,7 @@
     `x-ui.content` e o `scroll-padding-top` descontam.
 --}}
 @php
+    $titulo = trim($__env->yieldPushContent('ui-page-title'));
     $abas = trim($__env->yieldPushContent('ui-page-tabs'));
     $acoes = trim($__env->yieldPushContent('ui-page-actions'));
     $filtros = trim($__env->yieldPushContent('ui-page-filters'));
@@ -60,17 +60,23 @@
 
         {{ $start ?? '' }}
 
-        <div class="flex min-w-0 flex-1 items-center">@stack('ui-page-title')</div>
+        <div class="flex-1"></div>
 
         {{ $slot }}
     </div>
 
-    @if ($abas !== '' || $acoes !== '' || $filtros !== '')
+    @if ($titulo !== '' || $abas !== '' || $acoes !== '' || $filtros !== '')
         <div data-barra-secundaria
              class="border-t border-neutral-200 bg-white shadow-[inset_0_-1px_0_var(--color-neutral-200)] dark:border-neutral-800 dark:bg-neutral-900 dark:shadow-[inset_0_-1px_0_var(--color-neutral-800)]">
-            <div class="flex flex-col px-4 sm:px-6 lg:min-h-12 lg:flex-row lg:items-center lg:gap-4">
+            <div class="flex flex-col px-6 lg:min-h-12 lg:flex-row lg:items-center lg:gap-4 lg:px-10">
                 @if ($abas !== '')
+                    @if ($titulo !== '')
+                        <div class="sr-only">{!! $titulo !!}</div>
+                    @endif
+
                     <div class="min-w-0 lg:flex-1" data-faixa-abas>{!! $abas !!}</div>
+                @elseif ($titulo !== '')
+                    <div class="flex min-h-12 min-w-0 items-center lg:flex-1">{!! $titulo !!}</div>
                 @endif
 
                 {{-- Abaixo do lg, uma linha de botões da mesma largura (a grade de colunas iguais); dali para cima, à direita. --}}

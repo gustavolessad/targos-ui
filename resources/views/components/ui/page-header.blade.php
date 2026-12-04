@@ -23,13 +23,13 @@
     "Em aberto"). Centrados na altura do título; no celular, quando não
     cabem, quebram para baixo dele.
 
-    **Na barra de cima** (`config('ui.page_header') === 'topbar'`, 1.18.1):
+    **Na barra de cima** (`config('ui.page_header') === 'topbar'`, 1.18.1), na
+    barra secundária da `x-ui.topbar`:
     - o título, menor e cortado com "…" quando não cabe, e o caminho vão para
-      a `x-ui.topbar`, logo depois do slot `start` (o botão da barra lateral),
-      pela pilha `ui-page-title`;
-    - o "Voltar" e as ações vão para a ponta direita da barra secundária,
-      pela pilha `ui-page-actions` (abaixo do `lg`, numa linha de botões da
-      mesma largura);
+      a esquerda, pela pilha `ui-page-title` — e, com as abas da tela ali, só
+      para o leitor de tela: a aba acesa já é o título;
+    - o "Voltar" e as ações vão para a direita, pela pilha `ui-page-actions`
+      (abaixo do `lg`, numa linha de botões da mesma largura);
     - no conteúdo ficam só os selos e o subtítulo; sem eles, o topo do
       conteúdo não existe.
 --}}

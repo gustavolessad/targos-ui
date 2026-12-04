@@ -1,6 +1,6 @@
 @props([
     'text' => null,
-    // top | bottom | left | right
+    // top | bottom | left | right — o pedido; sem espaço na janela, abre do lado oposto
     'side' => 'right',
     // sm | md | lg
     'size' => 'md',
@@ -48,17 +48,30 @@
     $ehMenu = isset($conteudo);
     $noClique = $trigger === 'click';
 
-    // A bolha, centrada no eixo do item; a seta, no meio da borda que o encara.
-    $lados = [
-        'top' => ['bottom-full left-1/2 mb-2 -translate-x-1/2', 'top-full left-1/2 -translate-x-1/2 -translate-y-1/2'],
-        'bottom' => ['top-full left-1/2 mt-2 -translate-x-1/2', 'bottom-full left-1/2 -translate-x-1/2 translate-y-1/2'],
-        'left' => ['end-full top-1/2 me-2 -translate-y-1/2', 'start-full top-1/2 -translate-y-1/2 -translate-x-1/2 rtl:translate-x-1/2'],
-        'right' => ['start-full top-1/2 ms-2 -translate-y-1/2', 'end-full top-1/2 -translate-y-1/2 translate-x-1/2 rtl:-translate-x-1/2'],
-    ];
-    [$posicao, $posicaoDaSeta] = $lados[$lado];
+    /*
+     * A bolha, centrada no eixo do item; a seta, no meio da borda que o
+     * encara. A entrada (animate-surgir, a do dropdown) cresce a partir do
+     * item.
+     *
+     * **Pelo `data-lado` da bolha, e não pelo `side`** (1.18.1): o `side` é
+     * o lado pedido, e o resources/js/tooltip.js troca o `data-lado` pelo
+     * oposto quando ali ela não cabe na janela — no pé da tela, a bolha que
+     * abre para baixo esticava a página. Por isso os quatro lados estão
+     * sempre na classe, cada um preso ao seu valor.
+     */
+    $posicao = implode(' ', [
+        'data-[lado=top]:bottom-full data-[lado=top]:left-1/2 data-[lado=top]:mb-2 data-[lado=top]:-translate-x-1/2 data-[lado=top]:origin-bottom',
+        'data-[lado=bottom]:top-full data-[lado=bottom]:left-1/2 data-[lado=bottom]:mt-2 data-[lado=bottom]:-translate-x-1/2 data-[lado=bottom]:origin-top',
+        'data-[lado=left]:end-full data-[lado=left]:top-1/2 data-[lado=left]:me-2 data-[lado=left]:-translate-y-1/2 data-[lado=left]:origin-right',
+        'data-[lado=right]:start-full data-[lado=right]:top-1/2 data-[lado=right]:ms-2 data-[lado=right]:-translate-y-1/2 data-[lado=right]:origin-left',
+    ]);
 
-    // A entrada (animate-surgir, a do dropdown) cresce a partir do item.
-    $origem = ['top' => 'origin-bottom', 'bottom' => 'origin-top', 'left' => 'origin-right', 'right' => 'origin-left'][$lado];
+    $posicaoDaSeta = implode(' ', [
+        'group-data-[lado=top]/bolha:top-full group-data-[lado=top]/bolha:left-1/2 group-data-[lado=top]/bolha:-translate-x-1/2 group-data-[lado=top]/bolha:-translate-y-1/2',
+        'group-data-[lado=bottom]/bolha:bottom-full group-data-[lado=bottom]/bolha:left-1/2 group-data-[lado=bottom]/bolha:-translate-x-1/2 group-data-[lado=bottom]/bolha:translate-y-1/2',
+        'group-data-[lado=left]/bolha:start-full group-data-[lado=left]/bolha:top-1/2 group-data-[lado=left]/bolha:-translate-y-1/2 group-data-[lado=left]/bolha:-translate-x-1/2 group-data-[lado=left]/bolha:rtl:translate-x-1/2',
+        'group-data-[lado=right]/bolha:end-full group-data-[lado=right]/bolha:top-1/2 group-data-[lado=right]/bolha:-translate-y-1/2 group-data-[lado=right]/bolha:translate-x-1/2 group-data-[lado=right]/bolha:rtl:-translate-x-1/2',
+    ]);
 
     // Quebra em linhas a partir da largura máxima: uma frase longa numa linha só é pior de ler.
     // `overflow-wrap:anywhere`: texto sem espaço (uma chave de acesso, um link) quebra dentro do balão;
@@ -87,15 +100,14 @@
             : $when.':group-hover/dica:block '.$when.':group-focus-within/dica:block');
 @endphp
 
-<div {{ $attributes->class(['group/dica relative']) }} @if ($noClique) data-dica-clique @endif>
+<div {{ $attributes->class(['group/dica relative']) }} data-dica @if ($noClique) data-dica-clique @endif>
     {{ $slot }}
 
     <div @if (! $ehMenu) role="tooltip" @endif
          data-lado="{{ $lado }}"
          @class([
-             'absolute z-50 hidden rounded-lg shadow-md ring-1 animate-surgir',
+             'group/bolha absolute z-50 hidden rounded-lg shadow-md ring-1 animate-surgir',
              $posicao,
-             $origem,
              $aparece,
              // O menu acompanha o tema: é uma superfície, não um aviso.
              'bg-white ring-neutral-200 dark:bg-neutral-900 dark:ring-white/10 min-w-44 p-1' => $ehMenu,

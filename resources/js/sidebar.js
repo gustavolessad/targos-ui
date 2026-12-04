@@ -14,7 +14,16 @@
  * estreita, o nome de cada item vira uma dica à direita, e o grupo vira
  * um menu flutuante com os itens dele. Os dois ficam no <body>, em
  * `position: fixed` — presos à barra seriam cortados pela rolagem dela.
+ *
+ * **Com o botão dentro da barra** (`x-ui.sidebar collapsible`, 1.18.1), a
+ * barra recolhida espia: o mouse por cima a abre inteira, por cima da tela
+ * (o conteúdo não se mexe), e ela recolhe de novo quando o mouse sai. É o
+ * `data-espiando` na barra, que tira a variante `recolhida:` dela, do que
+ * está dentro e de quem a contém (theme.css). Para deixá-la aberta de vez,
+ * o botão ao lado do logo, que só aparece com ela aberta. Aí não há dica
+ * nem menu flutuante: a barra aberta mostra os nomes e os grupos.
  */
+import { criarEspiada } from './espiada.js';
 import { abrirCamada } from './layers.js';
 
 const CHAVE = 'sidebar';
@@ -48,6 +57,13 @@ const DICA = `${CARTAO} pointer-events-none w-max max-w-64 px-3 py-2 font-medium
 const MENU = `${CARTAO} min-w-48 p-1 [&>a]:py-2`;
 
 const TITULO = 'px-3 pb-1 pt-2 text-xs font-medium text-neutral-500 dark:text-neutral-400';
+
+/* O que o botão de dentro da barra diz, em cada estado. */
+const RECOLHER = 'Recolher o menu';
+const MANTER_ABERTA = 'Manter o menu aberto';
+
+/** As barras que espiam, uma por desenho fixo (a da gaveta nunca recolhe). */
+const espiadas = [];
 
 let dica = null;
 let donoDaDica = null;
@@ -162,8 +178,12 @@ function alvoDe(elemento) {
 
     const alvo = elemento.closest('[data-barra-dica], [data-barra-rotulo]');
 
-    // Só a barra fixa: a da gaveta do celular nunca encolhe, e as cópias do menu flutuante já mostram o nome.
-    if (! alvo || ! alvo.closest('[data-barra]') || alvo.closest('[data-offcanvas], [data-barra-flutuante]')) {
+    /*
+     * Só a barra fixa: a da gaveta do celular nunca encolhe, e as cópias do
+     * menu flutuante já mostram o nome. A barra que espia também não: com o
+     * mouse ou o foco nela, ela já está aberta, com os nomes à vista.
+     */
+    if (! alvo || ! alvo.closest('[data-barra]') || alvo.closest('[data-offcanvas], [data-barra-flutuante], [data-barra-espia]')) {
         return null;
     }
 
@@ -196,9 +216,71 @@ function alternar() {
 
     esconderDica();
     fecharMenu();
+
+    for (const espiada of espiadas) {
+        espiada.alternou(recolher);
+    }
+
+    rotularBotoes();
+}
+
+/*
+ * O botão de dentro da barra diz o que vai fazer: com ela aberta, recolhe;
+ * recolhida (e espiando, que é quando ele aparece), a mantém aberta. O
+ * ícone troca pelo CSS; o nome, aqui.
+ */
+function rotularBotoes() {
+    const rotulo = recolhida() ? MANTER_ABERTA : RECOLHER;
+
+    for (const botao of document.querySelectorAll('[data-barra-espia] [data-recolhe-barra]')) {
+        botao.setAttribute('aria-label', rotulo);
+        botao.setAttribute('title', rotulo);
+    }
+}
+
+/* Liga a espiada a cada barra fixa com o botão dentro (`data-barra-espia`). */
+function ligarEspiadas() {
+    for (const barra of document.querySelectorAll('[data-barra-espia]')) {
+        if (barra.closest('[data-offcanvas]')) {
+            continue;
+        }
+
+        const espiada = criarEspiada({
+            mostrar: () => {
+                barra.dataset.espiando = '';
+                esconderDica();
+                fecharMenu();
+            },
+            esconder: () => {
+                delete barra.dataset.espiando;
+            },
+            pode: () => recolhida() && noComputador(),
+        });
+
+        barra.addEventListener('mouseenter', () => espiada.mouseEntrou());
+        barra.addEventListener('mouseleave', () => espiada.mouseSaiu());
+
+        // Só o foco do teclado: o clique do mouse também dá foco, e ali quem abriu foi o mouse.
+        barra.addEventListener('focusin', (evento) => {
+            if (evento.target.matches(':focus-visible')) {
+                espiada.focoEntrou();
+            }
+        });
+
+        barra.addEventListener('focusout', (evento) => {
+            if (! barra.contains(evento.relatedTarget)) {
+                espiada.focoSaiu();
+            }
+        });
+
+        espiadas.push(espiada);
+    }
 }
 
 export function ligarBarraLateral() {
+    ligarEspiadas();
+    rotularBotoes();
+
     document.addEventListener('click', (evento) => {
         /*
          * O clique num botão com dica (um que abre menu) a tira da frente
@@ -315,5 +397,9 @@ export function ligarBarraLateral() {
     window.addEventListener('resize', () => {
         esconderDica();
         fecharMenu();
+
+        for (const espiada of espiadas) {
+            espiada.fechar();
+        }
     });
 }

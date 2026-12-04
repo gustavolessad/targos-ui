@@ -188,6 +188,36 @@ pintura pelo `<x-ui.theme-script />`.
   `recolhida:justify-center`) no que o projeto puser dentro da barra. Para
   ganhar a dica, o elemento declara `data-barra-dica="Nome"`.
 
+#### O botão dentro da barra, e a barra que espia (1.18.1)
+
+Com `<x-ui.sidebar collapsible>`, o botão que recolhe a barra mora nela, na
+ponta direita da linha do logo, e não na barra superior. Recolhida, a barra
+**espia**: o mouse por cima (ou o foco do teclado) a abre inteira, por cima da
+tela, sem mexer no conteúdo, e ela recolhe de novo quando o mouse sai. Para
+deixá-la aberta de vez, o mesmo botão, que aparece com ela aberta (o ícone
+troca de "recolher" para "manter aberta"). Nessa barra não há dica nem menu
+flutuante: aberta, ela já mostra os nomes e os grupos.
+
+```blade
+<div class="fixed inset-y-0 start-0 z-40 hidden w-64 transition-[width] duration-200 lg:block recolhida:w-16">
+    <x-ui.sidebar collapsible>…</x-ui.sidebar>
+</div>
+
+<x-ui.topbar>
+    <x-slot:start>
+        {{-- Só no celular: abre a gaveta. No computador, quem recolhe é o botão da barra. --}}
+        <x-ui.sidebar-toggle drawer="menu-painel" class="lg:hidden" />
+    </x-slot:start>
+</x-ui.topbar>
+```
+
+- A moldura fixa do layout continua com `recolhida:w-16`: enquanto a barra
+  espia (`data-espiando`), a variante deixa de valer nela (pelo `:has`), e ela
+  volta à largura cheia; o conteúdo, com `recolhida:ps-16`, fica onde está.
+- Recolher pelo botão fecha na hora, e a barra só volta a espiar depois que o
+  mouse sai e entra (o mouse está em cima do botão).
+- Na gaveta do celular o botão não aparece: a gaveta tem o X e não recolhe.
+
 O topo de cada tela é o `<x-ui.page-header title="…" back="…" :breadcrumbs="[…]">`,
 com as ações no slot (veja "Cabeçalho da tela").
 
@@ -270,6 +300,7 @@ variante (`group-[…]:animate-descer`). Não precisa de `motion-safe:`.
 | `icons` | `chave => ícone`: um ícone antes do rótulo, da Lucide (`package`) ou um componente do projeto pelo nome com ponto (`brand.pix`), como no `x-ui.radio-group`. A aba fora do mapa fica só com o rótulo |
 | `links` | `chave => URL`: as abas viram links para outras telas. Não há painéis nem campo escondido; o slot é o conteúdo da tela, desenhado abaixo da barra. A aba ativa é a de `active` ou, sem ela, a da URL atual |
 | `form` | O `id` do formulário, quando as abas ficam fora dele |
+| `topbar` | Só com `links`: a fileira vai para a barra secundária da `x-ui.topbar` (veja "A barra secundária"), e aqui fica só o slot. Para as abas da tela inteira; as de dentro de uma parte da tela ficam onde estão |
 
 Quando o formulário volta com erro e a aba aberta não tem nenhum, abre a
 primeira aba que tem (a não ser que a tela passe `active`). No teclado, as
@@ -298,6 +329,38 @@ recebe as ações, na outra ponta. O slot `aside` fica ao lado do título, na li
 chips que dizem o estado do que a tela mostra. Centrados na altura do título;
 quando não cabem (no celular), quebram para baixo dele. O envelope do `aside`
 leva `data-cabecalho-selos` e aceita classes (`<x-slot:aside class="ms-1">`).
+
+**Cabeçalho na barra de cima.** Com `'page_header' => 'topbar'` no `config/ui.php`:
+
+- o título (em `text-base`, `sm:text-lg`, cortado com "…" e com o inteiro no `title`) e o
+  caminho (do `md` para cima) vão para a esquerda da **barra secundária**, pela pilha
+  `ui-page-title` (o envelope leva `data-titulo-na-barra`); com as abas da tela ali, o
+  título fica só para o leitor de tela (`sr-only`), porque a aba acesa já é o título;
+- o "Voltar" e as ações vão para a ponta direita da barra secundária, pela pilha
+  `ui-page-actions`; abaixo do `lg`, numa linha de botões da mesma largura;
+- no conteúdo ficam só os selos e o subtítulo; sem eles, o topo do conteúdo não aparece.
+
+Só para o layout com a barra de cima: sem ela, a página fica sem título e sem botões. A
+`x-ui.filter-bar` segue a mesma chave (veja a barra de filtros).
+
+### A barra secundária
+
+A segunda linha da `x-ui.topbar` (`data-barra-secundaria`), separada dela por uma linha
+fina e com o fundo da barra lateral, fixa junto, com o recuo do `x-ui.content` (`px-6`,
+`lg:px-10`) para casar com a tela. Aparece quando a tela manda alguma coisa para ela:
+
+| Pilha | Quem manda | Onde fica |
+|---|---|---|
+| `ui-page-title` | o título do `x-ui.page-header` | à esquerda, quando não há abas; com elas, só para o leitor de tela |
+| `ui-page-tabs` | o `x-ui.tabs` de navegação com `topbar` | à esquerda, como links da altura da barra, com o traço da cor do sistema embaixo do aberto |
+| `ui-page-actions` | as ações do `x-ui.page-header` | à direita (`data-barra-acoes`) |
+| `ui-page-filters` | o "Filtros" e o "Limpar" da `x-ui.filter-bar`, só abaixo do `lg` | antes das ações, do tamanho delas |
+
+Abaixo do `lg`, as abas ficam numa linha (rolando para o lado quando não cabem) e os
+botões descem para outra, todos da mesma largura. A altura da barra muda com isso, e o
+`ligarBarraSuperior` a mede em `--altura-barra-superior` no `<html>`: o `x-ui.content`
+desconta dela o `min-h`, e o `scroll-padding-top` a usa. Sem JavaScript, vale a reserva
+de 3.5rem.
 
 ## Select
 
@@ -830,6 +893,7 @@ ApexCharts fica em `elemento.grafico`.
 | `data-imprimir` | Abre a impressão do navegador |
 | `data-troca-tema` | Alterna claro e escuro |
 | `data-recolhe-barra` | Recolhe e expande a barra lateral |
+| `data-espiando` | Na `x-ui.sidebar collapsible` recolhida, com o mouse ou o foco nela: aberta por cima da tela (posto pelo sidebar.js) |
 
 ## Valor em reais, número e percentual
 
@@ -1365,7 +1429,8 @@ no "Aplicar" do rodapé; embaixo do botão, uma etiqueta por filtro em uso (o qu
 a URL traz), com o X que o tira. É um formulário só: o CSS decide onde os campos ficam,
 e nada se duplica. `top` é o que fica acima da linha (o "Agrupar por" de um
 relatório); `id` muda o da gaveta, para duas barras na mesma página; os outros
-atributos vão para o `<form>`.
+atributos vão para o `<form>`. Com `'page_header' => 'topbar'`, o "Filtros" e o
+"Limpar" do celular vão para a barra secundária, do tamanho das ações (`md`).
 
 O comportamento é o do `data-filtros` (`ligarFiltros`), que a barra põe no
 formulário: um select, uma data, um período ou uma caixa enviam ao mudar; a
@@ -1734,6 +1799,26 @@ página.
 
 Versionamento por tag do Git.
 
+- **1.18.1** — O cabeçalho da tela na barra de cima, opcional (`'page_header' => 'topbar'`
+  no `config/ui.php`; o padrão, `content`, não muda nada): o título, o "Voltar" e as ações do
+  `x-ui.page-header` vão para a **barra secundária**, uma segunda linha da `x-ui.topbar`, com o
+  recuo do conteúdo, que também recebe as abas de navegação (`topbar` no `x-ui.tabs`, como links
+  com traço; com elas, o título fica só para o leitor de tela) e, no celular, o "Filtros" da
+  `x-ui.filter-bar`. A altura da barra vai para
+  `--altura-barra-superior` (`ligarBarraSuperior`, `alturaDaBarra`), que o `x-ui.content` e o
+  `scroll-padding-top` usam; a linha de baixo da barra é sombra de dentro, e ela mede 56px
+  sem a secundária. O caminho virou a peça `x-ui.page-header.breadcrumbs`, e o cabeçalho sem
+  ações não desenha mais a `div` vazia delas. A `x-ui.sidebar` ganha a linha da borda direita
+  também no tema escuro (`neutral-800`, a da barra secundária) e, opcional, o botão que a
+  recolhe dentro dela, à direita do logo (`collapsible`): recolhida, a barra espia — abre por
+  cima da tela com o mouse por cima e recolhe quando ele sai (`data-espiando`, `criarEspiada`
+  em `espiada.js`); a variante `recolhida:` deixa de valer na barra que espia e em quem a contém.
+  O `x-ui.tooltip` abre do lado oposto quando o pedido (`side`) não cabe na janela e do outro
+  há mais espaço — a regra do menu e do calendário, nos quatro lados (`ladoDaDica`) —, e anda
+  no outro eixo para não passar da borda (`desvioDaDica`, com a seta apontando para o item):
+  antes, a dica que abria para baixo no pé da tela esticava a página e criava a barra de rolagem.
+  A posição segue o `data-lado` da bolha, que o `encaixarDica` troca ao entrar o mouse ou o
+  foco (e ao abrir a de clique); o envelope ganha `data-dica`.
 - **1.18.0** — Os campos de envio no quadro tracejado: `x-ui.file` e `x-ui.image`
   com arrastar e soltar, a prévia dentro do quadro e o remover no canto. No `x-ui.file`
   de vários arquivos, a escolha acumula (miniaturas ou linhas acima do quadro, cada uma

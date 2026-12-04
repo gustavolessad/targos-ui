@@ -32,6 +32,7 @@ import { ligarAlternancias } from './alternancia.js';
 import { ligarConfirmacoes } from './confirm.js';
 import { ligarMenuLateral } from './nav.js';
 import { ligarBarraLateral } from './sidebar.js';
+import { ligarBarraSuperior } from './topbar.js';
 import { ligarGraficos } from './chart.js';
 import { ligarCarregamentos } from './lazy.js';
 import { ligarRepetidores } from './repeater.js';
@@ -67,7 +68,7 @@ export { ajustar, somarPasso, limparDigitado, ligarNumeros } from './number.js';
 export { centesimosDe, decimalDePercentual, centesimosColados, lerPercentualDigitado, textoDoPercentual, ligarPercentuais } from './percent.js';
 export { ligarDecimais } from './decimal.js';
 export { ligarAfixos, anuncioDoAfixo } from './affix.js';
-export { ligarDicas } from './tooltip.js';
+export { desvioDaDica, encaixarDica, ladoDaDica, ligarDicas } from './tooltip.js';
 export { ligarCopiar, ligarImprimir } from './copy.js';
 export { ligarAlternancias } from './alternancia.js';
 export { marcarCarregando, desmarcarCarregando, ligarEnvios } from './submit.js';
@@ -77,6 +78,7 @@ export { ligarConfirmacoes, confirmar, confirmacaoPronta } from './confirm.js';
 export { ligarNaoSalvo, marcarSalvo, estaSujo, fotografia, mudou, linkAvisa, textoDaPergunta } from './unsaved.js';
 export { ligarMenuLateral } from './nav.js';
 export { ligarBarraLateral } from './sidebar.js';
+export { ligarBarraSuperior, alturaDaBarra } from './topbar.js';
 export { ligarGraficos } from './chart.js';
 export { ligarCarregamentos, carregarTrecho, resultadoDoCarregamento } from './lazy.js';
 export { ligarRepetidores, adicionarLinha, limparLinhas, substituirIndice, proximoIndice, podeRemover, podeAdicionar } from './repeater.js';
@@ -131,6 +133,8 @@ export function ligarUi(antesDosEnvios = () => {}) {
     ligarConfirmacoes();
     ligarMenuLateral();
     ligarBarraLateral();
+    // A altura da barra de cima, que muda com a barra secundária (1.18.1).
+    ligarBarraSuperior();
     ligarGraficos();
     // Os trechos que chegam depois (`data-carregar`): depois dos gráficos e das dicas da página, que já estão nela.
     ligarCarregamentos();

@@ -9,8 +9,8 @@
     largo. Quem precisa de coluna mais estreita divide a tela em grade.
 --}}
 <main {{ $attributes->class([
-    // 3.5rem: a altura do x-ui.topbar (h-14).
-    'min-h-[calc(100vh-3.5rem)] bg-painel p-6 lg:p-10',
+    // A altura do x-ui.topbar, medida pelo `ligarBarraSuperior`; sem ela, 3.5rem (a barra sem a secundária).
+    'min-h-[calc(100vh-var(--altura-barra-superior,3.5rem))] bg-painel p-6 lg:p-10',
     'dark:bg-painel-dark',
 ]) }}>
     <div class="w-full">

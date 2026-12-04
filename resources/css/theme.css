@@ -43,12 +43,17 @@
  * A barra lateral recolhida: `recolhida:hidden`, `recolhida:w-16`.
  *
  * Quem decide é o `data-sidebar="recolhida"` no <html>, que o botão da
- * barra superior liga e desliga (sidebar.js).
+ * barra superior (ou o de dentro da barra) liga e desliga (sidebar.js).
  *
  * Só a partir do `lg`, que é onde a barra fixa existe — abaixo disso ela
  * é gaveta, e gaveta não encolhe. Pelo mesmo motivo ficam de fora a
  * gaveta em si e o menu flutuante do grupo, que mostram os itens
  * inteiros mesmo com a barra fixa recolhida.
+ *
+ * Também fica de fora a barra que espia (`data-espiando`, 1.18.1): ela,
+ * o que está dentro dela e quem a contém (`:has`) — a moldura fixa do
+ * layout volta à largura cheia, por cima da tela, enquanto o conteúdo, que
+ * não a contém, segue com o recuo da barra recolhida e não se mexe.
  *
  * O `[data-sidebar]` entra na conta da especificidade de propósito (sem
  * `:where`): `recolhida:w-16` tem de vencer o `w-64` e o `lg:ps-64` do
@@ -56,7 +61,7 @@
  */
 @custom-variant recolhida {
     @media (width >= 64rem) {
-        [data-sidebar='recolhida'] &:not(:where([data-offcanvas] *, [data-barra-flutuante] *)) {
+        [data-sidebar='recolhida'] &:not(:where([data-offcanvas] *, [data-barra-flutuante] *, [data-espiando], [data-espiando] *, :has([data-espiando]))) {
             @slot;
         }
     }
@@ -247,8 +252,13 @@
  * — o campo com erro, a âncora — para abaixo dela, e não por baixo.
  */
 @layer base {
+    /*
+     * A altura de verdade da barra (com a secundária, 1.18.1) vem do
+     * `ligarBarraSuperior`, em `--altura-barra-superior`; sem ela, a da
+     * barra sozinha.
+     */
     html:has([data-barra-superior]) {
-        scroll-padding-top: 4.5rem;
+        scroll-padding-top: calc(var(--altura-barra-superior, 3.5rem) + 1rem);
     }
 }
 

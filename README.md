@@ -188,6 +188,36 @@ pintura pelo `<x-ui.theme-script />`.
   `recolhida:justify-center`) no que o projeto puser dentro da barra. Para
   ganhar a dica, o elemento declara `data-barra-dica="Nome"`.
 
+#### O botão dentro da barra, e a barra que espia (1.18.1)
+
+Com `<x-ui.sidebar collapsible>`, o botão que recolhe a barra mora nela, na
+ponta direita da linha do logo, e não na barra superior. Recolhida, a barra
+**espia**: o mouse por cima (ou o foco do teclado) a abre inteira, por cima da
+tela, sem mexer no conteúdo, e ela recolhe de novo quando o mouse sai. Para
+deixá-la aberta de vez, o mesmo botão, que aparece com ela aberta (o ícone
+troca de "recolher" para "manter aberta"). Nessa barra não há dica nem menu
+flutuante: aberta, ela já mostra os nomes e os grupos.
+
+```blade
+<div class="fixed inset-y-0 start-0 z-40 hidden w-64 transition-[width] duration-200 lg:block recolhida:w-16">
+    <x-ui.sidebar collapsible>…</x-ui.sidebar>
+</div>
+
+<x-ui.topbar>
+    <x-slot:start>
+        {{-- Só no celular: abre a gaveta. No computador, quem recolhe é o botão da barra. --}}
+        <x-ui.sidebar-toggle drawer="menu-painel" class="lg:hidden" />
+    </x-slot:start>
+</x-ui.topbar>
+```
+
+- A moldura fixa do layout continua com `recolhida:w-16`: enquanto a barra
+  espia (`data-espiando`), a variante deixa de valer nela (pelo `:has`), e ela
+  volta à largura cheia; o conteúdo, com `recolhida:ps-16`, fica onde está.
+- Recolher pelo botão fecha na hora, e a barra só volta a espiar depois que o
+  mouse sai e entra (o mouse está em cima do botão).
+- Na gaveta do celular o botão não aparece: a gaveta tem o X e não recolhe.
+
 O topo de cada tela é o `<x-ui.page-header title="…" back="…" :breadcrumbs="[…]">`,
 com as ações no slot (veja "Cabeçalho da tela").
 
@@ -863,6 +893,7 @@ ApexCharts fica em `elemento.grafico`.
 | `data-imprimir` | Abre a impressão do navegador |
 | `data-troca-tema` | Alterna claro e escuro |
 | `data-recolhe-barra` | Recolhe e expande a barra lateral |
+| `data-espiando` | Na `x-ui.sidebar collapsible` recolhida, com o mouse ou o foco nela: aberta por cima da tela (posto pelo sidebar.js) |
 
 ## Valor em reais, número e percentual
 
@@ -1778,7 +1809,10 @@ Versionamento por tag do Git.
   `scroll-padding-top` usam; a linha de baixo da barra é sombra de dentro, e ela mede 56px
   sem a secundária. O caminho virou a peça `x-ui.page-header.breadcrumbs`, e o cabeçalho sem
   ações não desenha mais a `div` vazia delas. A `x-ui.sidebar` ganha a linha da borda direita
-  também no tema escuro (`neutral-800`, a da barra secundária).
+  também no tema escuro (`neutral-800`, a da barra secundária) e, opcional, o botão que a
+  recolhe dentro dela, à direita do logo (`collapsible`): recolhida, a barra espia — abre por
+  cima da tela com o mouse por cima e recolhe quando ele sai (`data-espiando`, `criarEspiada`
+  em `espiada.js`); a variante `recolhida:` deixa de valer na barra que espia e em quem a contém.
 - **1.18.0** — Os campos de envio no quadro tracejado: `x-ui.file` e `x-ui.image`
   com arrastar e soltar, a prévia dentro do quadro e o remover no canto. No `x-ui.file`
   de vários arquivos, a escolha acumula (miniaturas ou linhas acima do quadro, cada uma

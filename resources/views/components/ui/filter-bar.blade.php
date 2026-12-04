@@ -33,10 +33,23 @@
     `top`: o que fica acima da linha de campos (o "Agrupar por" dos
     relatórios). Os atributos vão para o `<form>`.
 --}}
+@php
+    /*
+     * Com o cabeçalho na barra de cima (`config('ui.page_header')`, 1.18.1), o
+     * "Filtros" e o "Limpar" do celular vão para a barra secundária, antes das
+     * ações da tela e do mesmo tamanho delas (pilha `ui-page-filters`). O botão
+     * só abre a gaveta, pelo id, e o "Limpar" é link: fora do formulário,
+     * fazem o mesmo.
+     */
+    $naBarra = config('ui.page_header', 'content') === 'topbar';
+@endphp
 <form method="GET" action="{{ $action }}" data-filtros {{ $attributes->class(['mb-4']) }}>
     {{-- Abaixo do lg: o botão que abre a gaveta, e o "Limpar" à mão. --}}
-    <div class="flex items-center gap-2 lg:hidden">
-        <x-ui.button type="button" variant="secondary" size="sm" icon="sliders-horizontal"
+    @if ($naBarra)
+        @php($__env->startPush('ui-page-filters'))
+    @endif
+    <div @class(['lg:hidden', 'contents' => $naBarra, 'flex items-center gap-2' => ! $naBarra])>
+        <x-ui.button type="button" variant="secondary" :size="$naBarra ? 'md' : 'sm'" icon="sliders-horizontal"
                      data-abre-offcanvas="{{ $id }}" aria-controls="{{ $id }}" data-filtros-abrir>
             {{ $title }}
             @if ($clear !== null)
@@ -46,9 +59,12 @@
         </x-ui.button>
 
         @if ($clear !== null)
-            <x-ui.button :href="$clear" variant="danger-soft" size="sm">Limpar</x-ui.button>
+            <x-ui.button :href="$clear" variant="danger-soft" :size="$naBarra ? 'md' : 'sm'">Limpar</x-ui.button>
         @endif
     </div>
+    @if ($naBarra)
+        @php($__env->stopPush())
+    @endif
 
     {{--
         Abaixo do lg, uma etiqueta por filtro em uso (o que a URL traz), com o X

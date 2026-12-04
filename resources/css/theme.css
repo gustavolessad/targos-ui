@@ -247,8 +247,13 @@
  * — o campo com erro, a âncora — para abaixo dela, e não por baixo.
  */
 @layer base {
+    /*
+     * A altura de verdade da barra (com a secundária, 1.18.1) vem do
+     * `ligarBarraSuperior`, em `--altura-barra-superior`; sem ela, a da
+     * barra sozinha.
+     */
     html:has([data-barra-superior]) {
-        scroll-padding-top: 4.5rem;
+        scroll-padding-top: calc(var(--altura-barra-superior, 3.5rem) + 1rem);
     }
 }
 

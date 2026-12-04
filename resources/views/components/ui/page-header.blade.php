@@ -23,14 +23,18 @@
     "Em aberto"). Centrados na altura do título; no celular, quando não
     cabem, quebram para baixo dele.
 
-    **Título na barra de cima** (`config('ui.page_title') === 'topbar'`, 1.18.1):
-    o título, menor e cortado com "…" quando não cabe, e o caminho vão para a
-    `x-ui.topbar`, logo depois do slot `start` (o botão da barra lateral), pela
-    pilha `ui-page-title`. No conteúdo ficam os selos e o subtítulo à esquerda e
-    as ações à direita; sem nenhum deles, o topo do conteúdo não existe.
+    **Na barra de cima** (`config('ui.page_header') === 'topbar'`, 1.18.1):
+    - o título, menor e cortado com "…" quando não cabe, e o caminho vão para
+      a `x-ui.topbar`, logo depois do slot `start` (o botão da barra lateral),
+      pela pilha `ui-page-title`;
+    - o "Voltar" e as ações vão para a ponta direita da barra secundária,
+      pela pilha `ui-page-actions` (abaixo do `lg`, numa linha de botões da
+      mesma largura);
+    - no conteúdo ficam só os selos e o subtítulo; sem eles, o topo do
+      conteúdo não existe.
 --}}
 @php
-    $naBarra = config('ui.page_title', 'content') === 'topbar';
+    $naBarra = config('ui.page_header', 'content') === 'topbar';
     $temAcoes = filled($back) || $slot->isNotEmpty();
     $temEsquerda = ! $naBarra || isset($aside) || filled($subtitle);
 @endphp
@@ -46,16 +50,23 @@
             @endif
         </div>
     @endpush
+
+    @if ($temAcoes)
+        @push('ui-page-actions')
+            @if ($back)
+                <x-ui.button :href="$back" variant="secondary">
+                    <x-ui.icon name="arrow-left" class="size-4" />
+                    Voltar
+                </x-ui.button>
+            @endif
+
+            {{ $slot }}
+        @endpush
+    @endif
 @endif
 
-@if ($temEsquerda || $temAcoes)
-    <div {{ $attributes->class([
-        'mb-6 flex flex-wrap gap-3',
-        'items-end' => ! $naBarra,
-        'items-center' => $naBarra,
-        'justify-between' => $temEsquerda,
-        'justify-end' => ! $temEsquerda,
-    ]) }}>
+@if ($temEsquerda || ($temAcoes && ! $naBarra))
+    <div {{ $attributes->class(['mb-6 flex flex-wrap items-end justify-between gap-3']) }}>
         @if ($temEsquerda)
             <div class="min-w-0">
                 @if (! $naBarra)
@@ -84,7 +95,7 @@
             </div>
         @endif
 
-        @if ($temAcoes)
+        @if ($temAcoes && ! $naBarra)
             <div class="flex flex-wrap items-center gap-2">
                 @if ($back)
                     <x-ui.button :href="$back" variant="secondary">

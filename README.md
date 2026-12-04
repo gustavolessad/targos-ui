@@ -270,6 +270,7 @@ variante (`group-[…]:animate-descer`). Não precisa de `motion-safe:`.
 | `icons` | `chave => ícone`: um ícone antes do rótulo, da Lucide (`package`) ou um componente do projeto pelo nome com ponto (`brand.pix`), como no `x-ui.radio-group`. A aba fora do mapa fica só com o rótulo |
 | `links` | `chave => URL`: as abas viram links para outras telas. Não há painéis nem campo escondido; o slot é o conteúdo da tela, desenhado abaixo da barra. A aba ativa é a de `active` ou, sem ela, a da URL atual |
 | `form` | O `id` do formulário, quando as abas ficam fora dele |
+| `topbar` | Só com `links`: a fileira vai para a barra secundária da `x-ui.topbar` (veja "A barra secundária"), e aqui fica só o slot. Para as abas da tela inteira; as de dentro de uma parte da tela ficam onde estão |
 
 Quando o formulário volta com erro e a aba aberta não tem nenhum, abre a
 primeira aba que tem (a não ser que a tela passe `active`). No teclado, as
@@ -299,13 +300,35 @@ chips que dizem o estado do que a tela mostra. Centrados na altura do título;
 quando não cabem (no celular), quebram para baixo dele. O envelope do `aside`
 leva `data-cabecalho-selos` e aceita classes (`<x-slot:aside class="ms-1">`).
 
-**Título na barra de cima.** Com `'page_title' => 'topbar'` no `config/ui.php`, o
-título (em `text-base`, `sm:text-lg`, cortado com "…" e com o inteiro no `title`) e o
-caminho (do `md` para cima) vão para a `x-ui.topbar`, logo depois do slot `start`, pela
-pilha `ui-page-title`; o envelope leva `data-titulo-na-barra`. No conteúdo ficam os
-selos e o subtítulo à esquerda e as ações à direita, centrados na linha; sem nenhum
-deles, o topo do conteúdo não aparece. Só para o layout com a barra de cima: sem ela, a
-página fica sem título.
+**Cabeçalho na barra de cima.** Com `'page_header' => 'topbar'` no `config/ui.php`:
+
+- o título (em `text-base`, `sm:text-lg`, cortado com "…" e com o inteiro no `title`) e o
+  caminho (do `md` para cima) vão para a `x-ui.topbar`, logo depois do slot `start`, pela
+  pilha `ui-page-title` (o envelope leva `data-titulo-na-barra`);
+- o "Voltar" e as ações vão para a ponta direita da **barra secundária**, pela pilha
+  `ui-page-actions`; abaixo do `lg`, numa linha de botões da mesma largura;
+- no conteúdo ficam só os selos e o subtítulo; sem eles, o topo do conteúdo não aparece.
+
+Só para o layout com a barra de cima: sem ela, a página fica sem título e sem botões. A
+`x-ui.filter-bar` segue a mesma chave (veja a barra de filtros).
+
+### A barra secundária
+
+A segunda linha da `x-ui.topbar` (`data-barra-secundaria`), separada dela por uma linha
+fina e com o fundo da barra lateral, fixa junto. Aparece quando a tela manda alguma coisa
+para ela:
+
+| Pilha | Quem manda | Onde fica |
+|---|---|---|
+| `ui-page-tabs` | o `x-ui.tabs` de navegação com `topbar` | à esquerda, como links da altura da barra, com o traço da cor do sistema embaixo do aberto |
+| `ui-page-actions` | as ações do `x-ui.page-header` | à direita (`data-barra-acoes`) |
+| `ui-page-filters` | o "Filtros" e o "Limpar" da `x-ui.filter-bar`, só abaixo do `lg` | antes das ações, do tamanho delas |
+
+Abaixo do `lg`, as abas ficam numa linha (rolando para o lado quando não cabem) e os
+botões descem para outra, todos da mesma largura. A altura da barra muda com isso, e o
+`ligarBarraSuperior` a mede em `--altura-barra-superior` no `<html>`: o `x-ui.content`
+desconta dela o `min-h`, e o `scroll-padding-top` a usa. Sem JavaScript, vale a reserva
+de 3.5rem.
 
 ## Select
 
@@ -1373,7 +1396,8 @@ no "Aplicar" do rodapé; embaixo do botão, uma etiqueta por filtro em uso (o qu
 a URL traz), com o X que o tira. É um formulário só: o CSS decide onde os campos ficam,
 e nada se duplica. `top` é o que fica acima da linha (o "Agrupar por" de um
 relatório); `id` muda o da gaveta, para duas barras na mesma página; os outros
-atributos vão para o `<form>`.
+atributos vão para o `<form>`. Com `'page_header' => 'topbar'`, o "Filtros" e o
+"Limpar" do celular vão para a barra secundária, do tamanho das ações (`md`).
 
 O comportamento é o do `data-filtros` (`ligarFiltros`), que a barra põe no
 formulário: um select, uma data, um período ou uma caixa enviam ao mudar; a
@@ -1742,11 +1766,15 @@ página.
 
 Versionamento por tag do Git.
 
-- **1.18.1** — `x-ui.page-header`: o título pode ir para a barra de cima
-  (`'page_title' => 'topbar'` no `config/ui.php`; o padrão, `content`, não muda nada). A
-  `x-ui.topbar` mostra a pilha `ui-page-title` depois do slot `start`. O caminho virou a
-  peça `x-ui.page-header.breadcrumbs`, e o cabeçalho sem ações não desenha mais a
-  `div` vazia delas.
+- **1.18.1** — O cabeçalho da tela na barra de cima, opcional (`'page_header' => 'topbar'`
+  no `config/ui.php`; o padrão, `content`, não muda nada): o título do `x-ui.page-header` vai
+  para a `x-ui.topbar`, e o "Voltar" e as ações para a **barra secundária**, uma segunda linha
+  da `x-ui.topbar` que também recebe as abas de navegação (`topbar` no `x-ui.tabs`, como links
+  com traço) e, no celular, o "Filtros" da `x-ui.filter-bar`. A altura da barra vai para
+  `--altura-barra-superior` (`ligarBarraSuperior`, `alturaDaBarra`), que o `x-ui.content` e o
+  `scroll-padding-top` usam; a linha de baixo da barra é sombra de dentro, e ela mede 56px
+  sem a secundária. O caminho virou a peça `x-ui.page-header.breadcrumbs`, e o cabeçalho sem
+  ações não desenha mais a `div` vazia delas.
 - **1.18.0** — Os campos de envio no quadro tracejado: `x-ui.file` e `x-ui.image`
   com arrastar e soltar, a prévia dentro do quadro e o remover no canto. No `x-ui.file`
   de vários arquivos, a escolha acumula (miniaturas ou linhas acima do quadro, cada uma

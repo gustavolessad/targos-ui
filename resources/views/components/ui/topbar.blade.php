@@ -48,7 +48,8 @@
     'sticky top-0 z-30',
     'bg-painel shadow-[inset_0_-1px_0_var(--color-neutral-200)] dark:bg-painel-dark dark:shadow-[inset_0_-1px_0_var(--color-neutral-800)]' => ! $transparent,
 ]) }}>
-    <div class="flex h-14 items-center gap-3 px-4 sm:px-6">
+    {{-- O mesmo recuo dos lados do `x-ui.content` (`px-6`, `lg:px-10`), como a barra secundária (1.18.2). --}}
+    <div class="flex h-14 items-center gap-3 px-6 lg:px-10">
         @if ($menu)
             <x-ui.button type="button" variant="ghost" size="icon"
                          data-abre-offcanvas="{{ $menu }}"

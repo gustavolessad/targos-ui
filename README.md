@@ -1826,6 +1826,8 @@ página.
 
 Versionamento por tag do Git.
 
+- **1.19.1** — O título do `x-ui.nav-section` menor e mais claro, como o das seções do
+  meu-sistema2: 10px, `neutral-400` (`neutral-500` no escuro), `px-3` e `pt-3`.
 - **1.19.0** — `x-ui.nav-section`: o bloco do menu com título, um nome bem pequeno em
   maiúsculas acima dos itens. O bloco sem nenhum item visível não aparece
   (`hasActualContent` do slot), e com a barra recolhida o título vira um fio curto entre os

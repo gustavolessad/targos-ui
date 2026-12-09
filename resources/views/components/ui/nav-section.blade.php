@@ -22,9 +22,10 @@
 --}}
 @if ($slot->hasActualContent())
     <div role="group" aria-label="{{ $label }}" {{ $attributes->class('space-y-0.5') }}>
+        {{-- O título das seções do meu-sistema2 (1.19.1): 10px, cinza claro, com mais ar em cima. --}}
         <p aria-hidden="true"
-           class="truncate px-2.5 pt-1.5 pb-1 text-[11px] font-semibold tracking-wider text-neutral-500 uppercase
-                  recolhida:hidden dark:text-neutral-400">
+           class="truncate px-3 pt-3 pb-1 text-[10px] font-semibold tracking-wider text-neutral-400 uppercase
+                  recolhida:hidden dark:text-neutral-500">
             {{ $label }}
         </p>
 

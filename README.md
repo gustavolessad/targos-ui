@@ -218,6 +218,33 @@ flutuante: aberta, ela já mostra os nomes e os grupos.
   mouse sai e entra (o mouse está em cima do botão).
 - Na gaveta do celular o botão não aparece: a gaveta tem o X e não recolhe.
 
+#### Blocos com título (1.19.0)
+
+No menu longo, o `<x-ui.nav-section label="…">` dá nome a um bloco: o título
+bem pequeno, em maiúsculas e cinza, acima dos itens. Ele só nomeia (quem abre
+e fecha é o `x-ui.nav-group`, que pode morar dentro dele).
+
+```blade
+<div class="space-y-0.5">
+    <x-ui.nav-item icon="layout-dashboard" :href="route('dashboard')" match="dashboard">Início</x-ui.nav-item>
+</div>
+
+<x-ui.nav-section label="Cadastros">
+    <x-ui.nav-item icon="users" :href="route('clients.index')" match="clients.*">Clientes</x-ui.nav-item>
+
+    @can('viewAny', App\Models\Supplier::class)
+        <x-ui.nav-item icon="truck" :href="route('suppliers.index')" match="suppliers.*">Fornecedores</x-ui.nav-item>
+    @endcan
+</x-ui.nav-section>
+```
+
+- O bloco sem nenhum item (todos atrás de um `@can` que a pessoa não passa)
+  não desenha nada, nem o título: não é preciso repetir as permissões em volta.
+- Recolhida a barra, o título dá lugar a um fio curto entre os blocos de
+  ícones. Na barra que espia e na gaveta do celular, o título aparece.
+- Para o leitor de tela, o bloco é um grupo com o nome (`role="group"`,
+  `aria-label`), sem `id`, porque a barra é desenhada duas vezes.
+
 O topo de cada tela é o `<x-ui.page-header title="…" back="…" :breadcrumbs="[…]">`,
 com as ações no slot (veja "Cabeçalho da tela").
 
@@ -1799,6 +1826,10 @@ página.
 
 Versionamento por tag do Git.
 
+- **1.19.0** — `x-ui.nav-section`: o bloco do menu com título, um nome bem pequeno em
+  maiúsculas acima dos itens. O bloco sem nenhum item visível não aparece
+  (`hasActualContent` do slot), e com a barra recolhida o título vira um fio curto entre os
+  blocos de ícones. O modelo `admin/sidebar` passa a mostrar um bloco com título.
 - **1.18.1** — O cabeçalho da tela na barra de cima, opcional (`'page_header' => 'topbar'`
   no `config/ui.php`; o padrão, `content`, não muda nada): o título, o "Voltar" e as ações do
   `x-ui.page-header` vão para a **barra secundária**, uma segunda linha da `x-ui.topbar`, com o

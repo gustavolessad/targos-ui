@@ -402,6 +402,16 @@ No `components/admin/sidebar.blade.php` do projeto:
 `match` é o nome da rota que deixa o item aceso (`clients.*` vale para todas as
 rotas de clientes).
 
+Para dar um nome pequeno, em cima, a um bloco de itens, envolva-os num
+`x-ui.nav-section`. O bloco em que a pessoa não pode ver nenhum item some
+sozinho, com o título:
+
+```blade
+<x-ui.nav-section label="Financeiro">
+    <x-ui.nav-item icon="wallet" :href="route('finance.index')" match="finance.*">Lançamentos</x-ui.nav-item>
+</x-ui.nav-section>
+```
+
 ### Barra lateral recolhível
 
 O botão na ponta esquerda da barra superior encolhe o menu para uma coluna de

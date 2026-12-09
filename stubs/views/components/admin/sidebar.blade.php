@@ -22,7 +22,11 @@
         </a>
     </x-slot:symbol>
 
-    {{-- Cada bloco de itens é uma div; os blocos se separam só pelo espaço, sem título. --}}
+    {{--
+        Cada bloco de itens é uma div; os blocos se separam pelo espaço. Para
+        dar um nome pequeno ao bloco, `x-ui.nav-section` (some sozinho quando
+        a pessoa não pode ver nenhum item dele).
+    --}}
     <div class="space-y-0.5">
         <x-ui.nav-item icon="layout-dashboard" :href="url('/')" match="dashboard">
             Início
@@ -33,9 +37,9 @@
         </x-ui.nav-group>
     </div>
 
-    <div class="space-y-0.5">
+    <x-ui.nav-section label="Sistema">
         <x-ui.nav-item icon="settings" href="#" match="settings.*">
             Configurações
         </x-ui.nav-item>
-    </div>
+    </x-ui.nav-section>
 </x-ui.sidebar>

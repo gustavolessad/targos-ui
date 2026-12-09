@@ -11,11 +11,13 @@
     a barra recolhida), o slot `top` (opcional: um atalho acima da lista,
     como o `ui.sidebar-action`), o slot `footer` (opcional: preso embaixo,
     fora da rolagem — a versão do sistema, por exemplo) e, no slot
-    principal, os itens (`ui.nav-item` e `ui.nav-group`). O modelo
+    principal, os itens (`ui.nav-item`, `ui.nav-group` e, para dar nome a
+    um bloco, `ui.nav-section`). O modelo
     `admin/sidebar` do pacote é um exemplo completo.
 
     Cada bloco de itens é uma `div` com `space-y-0.5`; os blocos se
-    separam só pelo espaço, sem título.
+    separam pelo espaço. O bloco com título é o `ui.nav-section` (1.19.0):
+    o nome bem pequeno em cima, e um fio no lugar dele com a barra recolhida.
 
     O layout desenha a barra duas vezes (fixa no computador, gaveta no
     celular): o que tiver `id` dentro dela precisa de um por desenho.
